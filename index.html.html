@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pakistan Epidemiological &amp; Capacity Surveillance</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F6F8FA',
+            surface: '#FFFFFF',
+            sidebar: '#EEF2F6',
+            borderline: '#E2E8F0',
+            ink: '#0F172A',
+            body: '#334155',
+            muted: '#64748B',
+            primary: '#2F62B0',
+            'primary-tint': '#EBF2FC',
+            navy: '#1E3A5F',
+            cases: '#5B6673',
+            'cases-tint': '#F1F5F9',
+            oxygen: '#9B2C4A',
+            'oxygen-tint': '#FDF2F5',
+            amberalert: '#B7791F',
+            'amber-tint': '#FEF9EE',
+            tealcap: '#1A9180',
+            'teal-tint': '#ECFDF5',
+          },
+          boxShadow: {
+            card: '0 1px 2px 0 rgba(15, 23, 42, 0.04), 0 2px 6px -1px rgba(15, 23, 42, 0.03)',
+            elevated: '0 10px 28px -8px rgba(15, 23, 42, 0.10), 0 2px 6px -1px rgba(15, 23, 42, 0.04)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      background-color: #F6F8FA;
+      color: #0F172A;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Ultra-Minimal Welcome Overlay */
+    #welcome-overlay {
+      background: linear-gradient(145deg, #F6F8FA 0%, #EEF2F6 55%, #E8EEF5 100%);
+      transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1), visibility 420ms ease;
+    }
+    #welcome-overlay.hidden-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* Collapsible Sidebar */
+    #sidebar {
+      width: 240px;
+      transition: width 220ms cubic-bezier(0.4, 0, 0.2, 1), transform 220ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #sidebar.collapsed {
+      width: 68px;
+    }
+    #sidebar.collapsed .nav-label,
+    #sidebar.collapsed .sidebar-meta {
+      display: none;
+    }
+    #sidebar.collapsed .nav-item {
+      justify-content: center;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .nav-item {
+      color: #475569;
+      transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+    .nav-item:hover {
+      color: #0F172A;
+      background-color: rgba(255, 255, 255, 0.72);
+    }
+    .nav-item.active {
+      background-color: #FFFFFF;
+      color: #2F62B0;
+      font-weight: 600;
+      box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.06), 0 0 0 1px #E2E8F0;
+    }
+
+    /* Interactive KPI Cards */
+    .kpi-card {
+      transition: transform 180ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 180ms ease, border-color 180ms ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.08), 0 2px 4px -1px rgba(15, 23, 42, 0.04);
+    }
+    .kpi-card.selected {
+      box-shadow: 0 0 0 2px #2F62B0, 0 8px 20px -6px rgba(47, 98, 176, 0.16);
+    }
+
+    /* Smooth Expandable Drawer */
+    .drawer-grid {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 300ms cubic-bezier(0.4, 0, 0.2, 1), opacity 240ms ease;
+    }
+    .drawer-grid.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .drawer-grid > div {
+      overflow: hidden;
+    }
+
+    /* Smooth Custom Range Slider */
+    input[type="range"].scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 9999px;
+      background: linear-gradient(to right, #2F62B0 0%, #2F62B0 var(--progress, 100%), #DCE3EC var(--progress, 100%), #DCE3EC 100%);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 3px solid #2F62B0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      cursor: grab;
+      transition: transform 120ms ease;
+    }
+    input[type="range"].scrubber::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    input[type="range"].scrubber::-moz-range-thumb {
+      width: 19px;
+      height: 19px;
+      border-radius: 9999px;
+      background: #FFFFFF;
+      border: 3px solid #2F62B0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+      cursor: grab;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F6F8FA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink min-h-screen flex overflow-x-hidden">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ULTRA-MINIMAL WELCOME SCREEN                                       -->
+  <!-- ===================================================================== -->
+  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center p-6">
+    <div class="flex flex-col items-center text-center max-w-xl space-y-7">
+      <!-- Minimal Clinical SVG Emblem -->
+      <div class="w-16 h-16 rounded-2xl bg-surface border border-borderline shadow-elevated flex items-center justify-center">
+        <svg class="w-8 h-8 text-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+        </svg>
+      </div>
+
+      <!-- Exact Title Only -->
+      <h1 class="text-2xl sm:text-3xl font-semibold text-navy tracking-tight leading-snug">
+        Pakistan Epidemiological &amp; Capacity Surveillance
+      </h1>
+
+      <!-- Single Action Button -->
+      <button type="button" onclick="enterPortal()" class="inline-flex items-center justify-center gap-2.5 px-7 py-3 rounded-xl bg-primary hover:bg-navy text-white text-sm font-medium shadow-elevated transition-colors">
+        <span>Open Surveillance Portal</span>
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" class="fixed inset-0 bg-slate-900/20 backdrop-blur-[1px] z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. COLLAPSIBLE SIDEBAR NAVIGATION                                     -->
+  <!-- ===================================================================== -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen bg-sidebar border-r border-borderline flex flex-col justify-between -translate-x-full lg:translate-x-0 shrink-0">
+    <div>
+      <!-- Brand Header -->
+      <div class="h-16 px-4 border-b border-borderline flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 overflow-hidden">
+          <div class="w-8 h-8 rounded-lg bg-navy flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+          </div>
+          <div class="nav-label min-w-0 leading-tight">
+            <div class="text-xs font-semibold text-navy tracking-tight truncate">Pakistan Surveillance</div>
+            <div class="text-[10px] font-medium uppercase tracking-wider text-muted truncate">Epidemiological Portal</div>
+          </div>
+        </div>
+        <!-- Desktop Collapse Toggle -->
+        <button id="sidebar-collapse-btn" type="button" onclick="toggleSidebar()" title="Toggle sidebar" aria-label="Toggle sidebar" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md text-muted hover:text-navy hover:bg-white/70 border border-transparent hover:border-borderline transition-colors shrink-0">
+          <svg id="collapse-icon" class="w-4 h-4 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M9 3v18"/>
+            <path d="m15 9-3 3 3 3"/>
+          </svg>
+        </button>
+        <!-- Mobile Close -->
+        <button type="button" onclick="toggleMobileSidebar(false)" aria-label="Close navigation" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-md text-muted hover:text-ink hover:bg-white/70">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Items -->
+      <nav class="p-3 space-y-1" aria-label="Surveillance Navigation">
+        <button type="button" onclick="switchTab('report')" data-tab="report" class="nav-item active w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+          </svg>
+          <span class="nav-label">Report Data</span>
+        </button>
+
+        <button type="button" onclick="switchTab('current')" data-tab="current" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+          <span class="nav-label">Current Status</span>
+        </button>
+
+        <button type="button" onclick="switchTab('districts')" data-tab="districts" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+          </svg>
+          <span class="nav-label">Districts</span>
+        </button>
+
+        <div class="sidebar-meta px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-muted">Analysis</div>
+
+        <button type="button" onclick="switchTab('warning')" data-tab="warning" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          <span class="nav-label">Early Warning</span>
+        </button>
+
+        <button type="button" onclick="switchTab('severity')" data-tab="severity" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V8"/><path d="M17 16v-3"/>
+          </svg>
+          <span class="nav-label">Wave Severity</span>
+        </button>
+
+        <button type="button" onclick="switchTab('quality')" data-tab="quality" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+          </svg>
+          <span class="nav-label">Data Quality</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Clinical Legend Footer -->
+    <div class="sidebar-meta p-4 border-t border-borderline bg-sidebar space-y-2.5">
+      <p class="text-[10px] font-semibold uppercase tracking-widest text-muted">Clinical Palette</p>
+      <div class="space-y-1.5 text-xs text-body">
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-cases shrink-0"></span><span>Confirmed Cases</span></div>
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-oxygen shrink-0"></span><span>Oxygen Demand</span></div>
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-primary shrink-0"></span><span>Ventilator Utilization</span></div>
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-amberalert shrink-0"></span><span>Threshold Alert</span></div>
+        <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-tealcap shrink-0"></span><span>Capacity / Anomaly</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-20 bg-surface/95 backdrop-blur-sm border-b border-borderline">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar(true)" aria-label="Open menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-borderline bg-surface text-body hover:text-navy hover:bg-slate-50 shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/>
+            </svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-base sm:text-lg font-semibold text-navy tracking-tight truncate">Pakistan Epidemiological &amp; Capacity Surveillance</h1>
+            <p id="page-subtitle" class="text-xs text-muted truncate">Daily Surveillance Entry · 26 Monitored Districts</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="exportCurrentCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-borderline bg-surface hover:bg-slate-50 text-xs font-medium text-navy shadow-card transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+      <!-- ================================================================= -->
+      <!-- VIEW 1: REPORT DATA (Default Screen on Open)                      -->
+      <!-- ================================================================= -->
+      <section id="tab-report" class="tab-panel space-y-6">
+        <!-- Confirmation Banner (Hidden by default) -->
+        <div id="report-confirmation" class="hidden bg-teal-tint border border-tealcap/30 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-tealcap shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <div>
+              <p id="report-confirm-title" class="text-sm font-semibold text-navy">Surveillance report saved</p>
+              <p id="report-confirm-desc" class="text-xs text-body mt-0.5">National and district indicators have been updated.</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" onclick="switchTab('current')" class="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-medium hover:bg-navy transition-colors">
+              Current Status
+            </button>
+            <button type="button" onclick="openLastSubmittedDistrict()" class="px-3 py-1.5 rounded-lg bg-surface border border-borderline text-navy text-xs font-medium hover:bg-slate-50 transition-colors">
+              District View
+            </button>
+          </div>
+        </div>
+
+        <!-- Validation Error Banner (Hidden by default) -->
+        <div id="report-error" class="hidden bg-oxygen-tint border border-oxygen/30 rounded-xl p-4 flex items-start gap-3">
+          <svg class="w-5 h-5 text-oxygen shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <div>
+            <p class="text-sm font-semibold text-oxygen">Clinical Validation Error</p>
+            <p id="report-error-msg" class="text-xs text-body mt-0.5"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Clinical Entry Form -->
+          <form id="surveillance-form" onsubmit="handleReportSubmit(event)" class="lg:col-span-7 bg-surface border border-borderline rounded-xl shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-borderline flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-semibold text-navy">Daily Surveillance Report</h2>
+                <p class="text-xs text-muted mt-0.5">Enter 24-hour epidemiological counts and hospital capacity occupancy.</p>
+              </div>
+              <button type="button" onclick="resetSampleData()" class="text-xs font-medium text-muted hover:text-oxygen transition-colors">
+                Reset Sample Data
+              </button>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-6">
+              <!-- Location & Date -->
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="input-date" class="block text-xs font-medium text-body mb-1.5">Reporting Date</label>
+                  <input id="input-date" type="date" required class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                </div>
+                <div>
+                  <label for="input-province" class="block text-xs font-medium text-body mb-1.5">Province / Territory</label>
+                  <select id="input-province" onchange="onProvinceSelectChange()" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary">
+                    <option value="ALL">All Provinces</option>
+                    <option value="Punjab">Punjab</option>
+                    <option value="Sindh">Sindh</option>
+                    <option value="Khyber Pakhtunkhwa">Khyber Pakhtunkhwa</option>
+                    <option value="Islamabad">Islamabad</option>
+                    <option value="Balochistan">Balochistan</option>
+                    <option value="AJK">AJK</option>
+                    <option value="Gilgit-Baltistan">Gilgit-Baltistan</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="input-district" class="block text-xs font-medium text-body mb-1.5">District</label>
+                  <select id="input-district" required onchange="onDistrictSelectChange()" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"></select>
+                </div>
+              </div>
+
+              <!-- Epidemiological Counts -->
+              <div class="pt-2 border-t border-borderline space-y-3">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-cases">Epidemiological Counts (24h)</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label for="input-cases" class="block text-xs font-medium text-body mb-1.5">New Confirmed Cases</label>
+                    <input id="input-cases" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-tests" class="block text-xs font-medium text-body mb-1.5">Lab Tests Conducted</label>
+                    <input id="input-tests" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-admissions" class="block text-xs font-medium text-body mb-1.5">New Hospital Admissions</label>
+                    <input id="input-admissions" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Hospital Capacity -->
+              <div class="pt-2 border-t border-borderline space-y-3">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-oxygen">Hospital Capacity Occupancy</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="input-o2-occ" class="block text-xs font-medium text-body mb-1.5">Oxygen Beds Occupied</label>
+                    <input id="input-o2-occ" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-o2-alloc" class="block text-xs font-medium text-body mb-1.5">Oxygen Beds Allocated</label>
+                    <input id="input-o2-alloc" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-low-flow" class="block text-xs font-medium text-body mb-1.5">Low-Flow Oxygen Patients</label>
+                    <input id="input-low-flow" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-high-flow" class="block text-xs font-medium text-body mb-1.5">High-Flow Oxygen Patients</label>
+                    <input id="input-high-flow" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-vent-occ" class="block text-xs font-medium text-body mb-1.5">Ventilators Occupied</label>
+                    <input id="input-vent-occ" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                  <div>
+                    <label for="input-vent-alloc" class="block text-xs font-medium text-body mb-1.5">Ventilators Allocated</label>
+                    <input id="input-vent-alloc" type="number" min="0" required placeholder="0" class="w-full px-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink tabular-nums focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-3 border-t border-borderline flex items-center justify-between gap-3">
+                <span class="text-xs text-muted">Validated against clinical bounds before saving.</span>
+                <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-navy text-white text-sm font-medium shadow-sm transition-colors">
+                  <span>Submit Report</span>
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Recently Submitted Reports -->
+          <div class="lg:col-span-5 bg-surface border border-borderline rounded-xl shadow-card overflow-hidden">
+            <div class="px-5 py-4 border-b border-borderline flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-navy">Recently Submitted Reports</h2>
+              <span id="recent-reports-count" class="text-xs text-muted tabular-nums">0 entries</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-borderline text-[11px] font-semibold uppercase tracking-wider text-muted">
+                    <th class="px-4 py-2.5">Date</th>
+                    <th class="px-4 py-2.5">District</th>
+                    <th class="px-4 py-2.5 text-right">Cases</th>
+                    <th class="px-4 py-2.5 text-right">O2 Occ</th>
+                    <th class="px-4 py-2.5 text-right">Vents</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-reports-tbody" class="divide-y divide-borderline tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 2: CURRENT STATUS (Progressive Disclosure + Time Slider)     -->
+      <!-- ================================================================= -->
+      <section id="tab-current" class="tab-panel hidden space-y-6">
+        <!-- Smooth Historical Time Slider -->
+        <div class="bg-surface border border-borderline rounded-xl shadow-card p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <button id="play-pause-btn" type="button" onclick="togglePlayback()" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary hover:bg-navy text-white shadow-sm transition-colors shrink-0" aria-label="Play timeline">
+                <svg id="play-icon" class="w-4 h-4 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <svg id="pause-icon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+              </button>
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-muted">Surveillance Date</div>
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span id="scrubber-date-label" class="text-base sm:text-lg font-semibold text-navy tabular-nums">2023-04-26</span>
+                  <span id="scrubber-phase-badge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-teal-tint text-tealcap border border-tealcap/20">Baseline</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="jumpToPreset('delta')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-oxygen-tint text-oxygen border border-oxygen/20 hover:bg-oxygen hover:text-white transition-colors">
+                Delta Peak
+              </button>
+              <button type="button" onclick="jumpToPreset('omicron')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-primary-tint text-primary border border-primary/20 hover:bg-primary hover:text-white transition-colors">
+                Omicron Peak
+              </button>
+              <button type="button" onclick="jumpToPreset('latest')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-teal-tint text-tealcap border border-tealcap/20 hover:bg-tealcap hover:text-white transition-colors">
+                Current / Latest
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-1 space-y-1.5">
+            <input id="time-slider" type="range" min="0" max="25" value="25" oninput="onSliderInput(this.value)" class="scrubber" aria-label="Historical date scrubber" />
+            <div class="flex items-center justify-between text-[11px] font-medium text-muted tabular-nums">
+              <span id="slider-start-label">Mar 2021</span>
+              <span class="hidden sm:inline">Delta (Jun–Oct 2021)</span>
+              <span class="hidden sm:inline">Omicron (Dec 2021–Mar 2022)</span>
+              <span id="slider-end-label">Apr 2023</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Essential KPI Cards (Click to open detail drawer) -->
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-muted">National Snapshot — Click any card to inspect details</h2>
+            <button type="button" id="close-drawer-hint" onclick="closeCurrentDrawer()" class="text-xs text-primary font-medium hidden hover:underline">Close details</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <button type="button" onclick="toggleKpiDetail('cases')" id="card-cases" class="kpi-card text-left bg-surface border border-borderline rounded-xl shadow-card overflow-hidden focus:outline-none">
+              <div class="h-1 bg-cases w-full"></div>
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Confirmed Cases</span>
+                  <span id="kpi-cases-delta" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-cases-tint text-cases tabular-nums">—</span>
+                </div>
+                <div id="kpi-cases-val" class="text-2xl sm:text-3xl font-semibold text-ink tabular-nums tracking-tight">0</div>
+                <div class="flex items-center justify-between text-xs text-muted pt-1 border-t border-borderline/60">
+                  <span>26-district total</span>
+                  <span class="text-primary font-medium">Details</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" onclick="toggleKpiDetail('oxygen')" id="card-oxygen" class="kpi-card text-left bg-surface border border-borderline rounded-xl shadow-card overflow-hidden focus:outline-none">
+              <div class="h-1 bg-oxygen w-full"></div>
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Oxygen Beds Occupied</span>
+                  <span id="kpi-oxygen-pct" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-oxygen-tint text-oxygen tabular-nums">0%</span>
+                </div>
+                <div id="kpi-oxygen-val" class="text-2xl sm:text-3xl font-semibold text-ink tabular-nums tracking-tight">0</div>
+                <div class="flex items-center justify-between text-xs text-muted pt-1 border-t border-borderline/60">
+                  <span>Inpatient oxygen demand</span>
+                  <span class="text-primary font-medium">Details</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" onclick="toggleKpiDetail('vents')" id="card-vents" class="kpi-card text-left bg-surface border border-borderline rounded-xl shadow-card overflow-hidden focus:outline-none">
+              <div class="h-1 bg-primary w-full"></div>
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Ventilator Utilization</span>
+                  <span id="kpi-vents-pct" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-primary-tint text-primary tabular-nums">0%</span>
+                </div>
+                <div id="kpi-vents-val" class="text-2xl sm:text-3xl font-semibold text-ink tabular-nums tracking-tight">0</div>
+                <div class="flex items-center justify-between text-xs text-muted pt-1 border-t border-borderline/60">
+                  <span>Critical care occupancy</span>
+                  <span class="text-primary font-medium">Details</span>
+                </div>
+              </div>
+            </button>
+
+            <button type="button" onclick="toggleKpiDetail('positivity')" id="card-positivity" class="kpi-card text-left bg-surface border border-borderline rounded-xl shadow-card overflow-hidden focus:outline-none">
+              <div class="h-1 bg-tealcap w-full"></div>
+              <div class="p-5 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-muted">Test Positivity Rate</span>
+                  <span id="kpi-pos-status" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-teal-tint text-tealcap">Baseline</span>
+                </div>
+                <div id="kpi-pos-val" class="text-2xl sm:text-3xl font-semibold text-ink tabular-nums tracking-tight">0.0%</div>
+                <div class="flex items-center justify-between text-xs text-muted pt-1 border-t border-borderline/60">
+                  <span>Confirmed / lab tests</span>
+                  <span class="text-primary font-medium">Details</span>
+                </div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Click-to-Open KPI Detail Drawer -->
+        <div id="current-detail-drawer" class="drawer-grid" aria-hidden="true">
+          <div>
+            <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6 space-y-4">
+              <div class="flex items-start justify-between gap-3 pb-3 border-b border-borderline">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span id="drawer-dot" class="w-2.5 h-2.5 rounded-full bg-primary"></span>
+                    <h3 id="drawer-title" class="text-base font-semibold text-navy">Clinical Detail</h3>
+                  </div>
+                  <p id="drawer-subtitle" class="text-xs text-muted mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeCurrentDrawer()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-borderline text-xs font-medium text-body hover:text-navy hover:bg-slate-50">
+                  Close
+                </button>
+              </div>
+              <div id="drawer-body" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- National Epidemic Trajectory Chart -->
+        <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-navy">National Epidemic Trajectory</h2>
+              <p class="text-xs text-muted mt-0.5">Confirmed cases and inpatient oxygen bed occupancy across 26 monitored districts.</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-body">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-cases"></span>Confirmed Cases</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-oxygen"></span>Oxygen Beds Occupied</span>
+            </div>
+          </div>
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="nationalChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 3: DISTRICTS (26 Monitored Districts + Detail Panel)         -->
+      <!-- ================================================================= -->
+      <section id="tab-districts" class="tab-panel hidden space-y-5">
+        <!-- Filters -->
+        <div class="bg-surface border border-borderline rounded-xl shadow-card p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="relative flex-1">
+              <svg class="pointer-events-none w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input id="district-search" type="text" oninput="renderDistrictTable()" placeholder="Search 26 monitored districts..." class="w-full pl-9 pr-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+            </div>
+            <div class="flex items-center gap-2 text-xs text-muted">
+              <span>Sort by:</span>
+              <select id="district-sort" onchange="renderDistrictTable()" class="px-2.5 py-2 rounded-lg bg-canvas border border-borderline text-ink text-xs font-medium focus:outline-none">
+                <option value="cases">Latest Cases (High–Low)</option>
+                <option value="o2pct">Oxygen Occupancy %</option>
+                <option value="pos">Test Positivity %</option>
+                <option value="name">District Name (A–Z)</option>
+              </select>
+            </div>
+          </div>
+          <div id="province-pills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- District Detail Panel (Opens smoothly when a district is clicked) -->
+        <div id="district-detail-drawer" class="drawer-grid" aria-hidden="true">
+          <div>
+            <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6 space-y-5">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-borderline">
+                <div>
+                  <div class="flex items-center gap-2.5">
+                    <h2 id="dd-name" class="text-lg font-semibold text-navy">District</h2>
+                    <span id="dd-province" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-cases-tint text-cases">Province</span>
+                    <span id="dd-status" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-teal-tint text-tealcap">Baseline</span>
+                  </div>
+                  <p id="dd-updated" class="text-xs text-muted mt-1">Latest report date</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" id="dd-log-btn" onclick="logReportForSelectedDistrict()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-navy text-white text-xs font-medium transition-colors">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M12 5v14"/><path d="M5 12h14"/>
+                    </svg>
+                    <span id="dd-log-label">Log New Report</span>
+                  </button>
+                  <button type="button" onclick="closeDistrictDetail()" class="px-3 py-2 rounded-lg border border-borderline text-xs font-medium text-body hover:text-navy hover:bg-slate-50">
+                    Close
+                  </button>
+                </div>
+              </div>
+
+              <!-- District KPIs -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+                <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                  <div class="text-[11px] font-medium text-muted">Latest Cases (24h)</div>
+                  <div id="dd-cases" class="text-xl font-semibold text-ink mt-1">0</div>
+                </div>
+                <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                  <div class="text-[11px] font-medium text-muted">Oxygen Occupancy</div>
+                  <div id="dd-o2" class="text-xl font-semibold text-oxygen mt-1">0 / 0</div>
+                </div>
+                <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                  <div class="text-[11px] font-medium text-muted">Ventilators Occupied</div>
+                  <div id="dd-vents" class="text-xl font-semibold text-primary mt-1">0 / 0</div>
+                </div>
+                <div class="p-3.5 rounded-lg bg-canvas border border-borderline">
+                  <div class="text-[11px] font-medium text-muted">Test Positivity</div>
+                  <div id="dd-pos" class="text-xl font-semibold text-tealcap mt-1">0.0%</div>
+                </div>
+              </div>
+
+              <!-- District Trajectory Chart -->
+              <div class="relative w-full h-64">
+                <canvas id="districtChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- District Table -->
+        <div class="bg-surface border border-borderline rounded-xl shadow-card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-borderline flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-navy">Monitored Districts (Click any row to inspect)</h2>
+            <span id="district-count-label" class="text-xs text-muted tabular-nums">26 districts</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="bg-slate-50 border-b border-borderline text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <th class="px-5 py-3">District</th>
+                  <th class="px-5 py-3">Province</th>
+                  <th class="px-5 py-3 text-right">Cases (24h)</th>
+                  <th class="px-5 py-3">Oxygen Bed Occupancy</th>
+                  <th class="px-5 py-3 text-right">Ventilators</th>
+                  <th class="px-5 py-3 text-right">Positivity</th>
+                  <th class="px-5 py-3 text-right">Clinical Status</th>
+                </tr>
+              </thead>
+              <tbody id="district-tbody" class="divide-y divide-borderline tabular-nums"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 4: EARLY WARNING                                             -->
+      <!-- ================================================================= -->
+      <section id="tab-warning" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-navy">Early Warning Lead Time Thresholds</h2>
+              <p class="text-xs text-muted mt-0.5">Percentage of 43 scored district-waves detected at 7+, 14+, and 21+ days ahead of peak oxygen demand.</p>
+            </div>
+            <div class="relative w-full h-72">
+              <canvas id="thresholdChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-navy">Real Skill Above Random Chance (14+ Days)</h2>
+              <p class="text-xs text-muted mt-0.5">Observed 14+ day early warning rate compared against random timing matched on alert frequency.</p>
+            </div>
+            <div class="relative w-full h-72">
+              <canvas id="chanceChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-surface border border-borderline border-l-4 border-l-amberalert rounded-xl shadow-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                <span class="w-2.5 h-2.5 rounded-sm bg-amberalert"></span>
+                Sustained Threshold Alert
+              </span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-tint text-amberalert tabular-nums">+31 pts skill above chance</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-xs tabular-nums">
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">Detected</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">43 / 43</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">Median Lead</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">21.0d</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">False Alerts</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">2.59<span class="text-xs font-normal text-muted">/yr</span></div>
+              </div>
+            </div>
+            <p class="text-xs text-muted tabular-nums">
+              7+d: <strong class="text-ink">93%</strong> · 14+d: <strong class="text-ink">74%</strong> · 21+d: <strong class="text-ink">51%</strong>
+            </p>
+          </div>
+
+          <div class="bg-surface border border-borderline border-l-4 border-l-tealcap rounded-xl shadow-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                <span class="w-2.5 h-2.5 rounded-sm bg-tealcap"></span>
+                Multi-Signal Anomaly Alert
+              </span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-teal-tint text-tealcap tabular-nums">+38 pts skill above chance</span>
+            </div>
+            <div class="grid grid-cols-3 gap-3 text-xs tabular-nums">
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">Detected</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">43 / 43</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">Median Lead</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">16.0d</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-canvas border border-borderline/70">
+                <div class="text-muted">False Alerts</div>
+                <div class="text-lg font-semibold text-ink mt-0.5">1.10<span class="text-xs font-normal text-muted">/yr</span></div>
+              </div>
+            </div>
+            <p class="text-xs text-muted tabular-nums">
+              7+d: <strong class="text-ink">81%</strong> · 14+d: <strong class="text-ink">56%</strong> · 21+d: <strong class="text-ink">30%</strong>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 5: WAVE SEVERITY                                             -->
+      <!-- ================================================================= -->
+      <section id="tab-severity" class="tab-panel hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-surface border border-borderline rounded-xl shadow-card p-5 sm:p-6">
+            <div class="mb-4">
+              <h2 class="text-base font-semibold text-navy">Clinical Burden per 100 Confirmed Cases</h2>
+              <p class="text-xs text-muted mt-0.5">Delta vs. Omicron hospital resource intensity normalized to reported case volume.</p>
+            </div>
+            <div class="relative w-full h-80">
+              <canvas id="severityChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-surface border border-borderline rounded-xl shadow-card overflow-hidden flex flex-col justify-between">
+            <div>
+              <div class="px-5 py-4 border-b border-borderline flex items-center justify-between">
+                <h2 class="text-base font-semibold text-navy">Wave Severity Comparison</h2>
+                <span class="text-xs text-muted">26-district panel</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-borderline text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      <th class="px-5 py-3">Wave</th>
+                      <th class="px-5 py-3 text-right">Cases</th>
+                      <th class="px-5 py-3 text-right">Adm / 100</th>
+                      <th class="px-5 py-3 text-right">O2 Bed-Days / 100</th>
+                      <th class="px-5 py-3 text-right">Vent-Days / 100</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-borderline tabular-nums">
+                    <tr>
+                      <td class="px-5 py-4 font-medium text-ink">
+                        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-oxygen"></span>Delta</span>
+                      </td>
+                      <td class="px-5 py-4 text-right text-ink">244,569</td>
+                      <td class="px-5 py-4 text-right text-ink font-medium">18.6</td>
+                      <td class="px-5 py-4 text-right text-oxygen font-semibold">140.5</td>
+                      <td class="px-5 py-4 text-right text-ink font-medium">21.2</td>
+                    </tr>
+                    <tr>
+                      <td class="px-5 py-4 font-medium text-ink">
+                        <span class="inline-flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-sm bg-cases"></span>Omicron</span>
+                      </td>
+                      <td class="px-5 py-4 text-right text-ink">189,444</td>
+                      <td class="px-5 py-4 text-right text-ink font-medium">9.0</td>
+                      <td class="px-5 py-4 text-right text-cases font-semibold">36.3</td>
+                      <td class="px-5 py-4 text-right text-ink font-medium">5.6</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="m-5 p-4 rounded-lg bg-canvas border border-borderline">
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-navy">Clinical Takeaway</h3>
+              <p class="text-xs text-muted leading-relaxed mt-1">
+                Delta required 3.9× more oxygen bed-days and 3.8× more ventilator-days per 100 confirmed cases than Omicron. Capacity planning must pair incidence surveillance with real-time oxygen and critical-care utilization ratios.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- VIEW 6: DATA QUALITY (20-Step Clinical Audit Log + CSV Export)    -->
+      <!-- ================================================================= -->
+      <section id="tab-quality" class="tab-panel hidden space-y-5">
+        <div class="bg-surface border border-borderline rounded-xl shadow-card p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <svg class="pointer-events-none w-4 h-4 text-muted absolute left-3 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+            </svg>
+            <input id="quality-search" type="text" oninput="filterQualityLog()" placeholder="Search 20 clinical audit steps..." class="w-full pl-9 pr-3 py-2 text-sm bg-canvas border border-borderline rounded-lg text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary" />
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" onclick="setQualityGroup('ALL')" data-group="ALL" class="group-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-primary text-white">All (20)</button>
+            <button type="button" onclick="setQualityGroup('D')" data-group="D" class="group-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-body">District (D1–D11)</button>
+            <button type="button" onclick="setQualityGroup('P')" data-group="P" class="group-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-body">Province (P1–P4)</button>
+            <button type="button" onclick="setQualityGroup('B')" data-group="B" class="group-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-body">Reconciliation (B1)</button>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderline rounded-xl shadow-card overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-borderline flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-navy">Clinical Validation &amp; Harmonization Log</h2>
+            <span id="quality-count" class="text-xs font-medium text-muted tabular-nums">Showing 20 of 20 steps</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="bg-slate-50 border-b border-borderline text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  <th class="px-5 py-3 w-24">Step</th>
+                  <th class="px-5 py-3">Validation Action</th>
+                  <th class="px-5 py-3">Clinical Rationale</th>
+                  <th class="px-5 py-3 text-right w-36">Rows Affected</th>
+                </tr>
+              </thead>
+              <tbody id="quality-tbody" class="divide-y divide-borderline"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC                                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'pk_epi_surveillance_reports_v1';
+
+    // 26 Monitored Pakistani Districts with realistic baseline values
+    const BASE_DISTRICTS = [
+      { name: 'Lahore', province: 'Punjab', cases: 410, tests: 5800, admissions: 28, o2Occ: 142, o2Alloc: 420, lowFlow: 102, highFlow: 40, ventOcc: 24, ventAlloc: 95, weight: 0.17 },
+      { name: 'Rawalpindi', province: 'Punjab', cases: 185, tests: 2900, admissions: 14, o2Occ: 68, o2Alloc: 210, lowFlow: 49, highFlow: 19, ventOcc: 11, ventAlloc: 45, weight: 0.08 },
+      { name: 'Faisalabad', province: 'Punjab', cases: 130, tests: 2300, admissions: 10, o2Occ: 52, o2Alloc: 180, lowFlow: 38, highFlow: 14, ventOcc: 8, ventAlloc: 36, weight: 0.06 },
+      { name: 'Multan', province: 'Punjab', cases: 95, tests: 1850, admissions: 7, o2Occ: 38, o2Alloc: 160, lowFlow: 28, highFlow: 10, ventOcc: 6, ventAlloc: 32, weight: 0.045 },
+      { name: 'Gujranwala', province: 'Punjab', cases: 68, tests: 1400, admissions: 5, o2Occ: 24, o2Alloc: 110, lowFlow: 18, highFlow: 6, ventOcc: 4, ventAlloc: 22, weight: 0.032 },
+      { name: 'Sialkot', province: 'Punjab', cases: 52, tests: 1150, admissions: 4, o2Occ: 19, o2Alloc: 95, lowFlow: 14, highFlow: 5, ventOcc: 3, ventAlloc: 18, weight: 0.025 },
+      { name: 'Bahawalpur', province: 'Punjab', cases: 44, tests: 980, admissions: 3, o2Occ: 16, o2Alloc: 90, lowFlow: 12, highFlow: 4, ventOcc: 2, ventAlloc: 16, weight: 0.022 },
+      { name: 'Sargodha', province: 'Punjab', cases: 38, tests: 890, admissions: 3, o2Occ: 14, o2Alloc: 85, lowFlow: 10, highFlow: 4, ventOcc: 2, ventAlloc: 15, weight: 0.02 },
+      { name: 'Karachi', province: 'Sindh', cases: 465, tests: 6400, admissions: 34, o2Occ: 168, o2Alloc: 480, lowFlow: 118, highFlow: 50, ventOcc: 29, ventAlloc: 110, weight: 0.19 },
+      { name: 'Hyderabad', province: 'Sindh', cases: 92, tests: 1620, admissions: 7, o2Occ: 36, o2Alloc: 140, lowFlow: 26, highFlow: 10, ventOcc: 5, ventAlloc: 26, weight: 0.042 },
+      { name: 'Sukkur', province: 'Sindh', cases: 34, tests: 740, admissions: 2, o2Occ: 12, o2Alloc: 70, lowFlow: 9, highFlow: 3, ventOcc: 2, ventAlloc: 14, weight: 0.016 },
+      { name: 'Larkana', province: 'Sindh', cases: 29, tests: 660, admissions: 2, o2Occ: 11, o2Alloc: 65, lowFlow: 8, highFlow: 3, ventOcc: 1, ventAlloc: 12, weight: 0.014 },
+      { name: 'Peshawar', province: 'Khyber Pakhtunkhwa', cases: 175, tests: 2450, admissions: 16, o2Occ: 84, o2Alloc: 230, lowFlow: 58, highFlow: 26, ventOcc: 14, ventAlloc: 48, weight: 0.078 },
+      { name: 'Abbottabad', province: 'Khyber Pakhtunkhwa', cases: 48, tests: 890, admissions: 4, o2Occ: 22, o2Alloc: 85, lowFlow: 16, highFlow: 6, ventOcc: 3, ventAlloc: 16, weight: 0.022 },
+      { name: 'Swat', province: 'Khyber Pakhtunkhwa', cases: 41, tests: 780, admissions: 3, o2Occ: 19, o2Alloc: 80, lowFlow: 14, highFlow: 5, ventOcc: 3, ventAlloc: 14, weight: 0.02 },
+      { name: 'Mardan', province: 'Khyber Pakhtunkhwa', cases: 39, tests: 720, admissions: 3, o2Occ: 18, o2Alloc: 75, lowFlow: 13, highFlow: 5, ventOcc: 2, ventAlloc: 14, weight: 0.018 },
+      { name: 'Nowshera', province: 'Khyber Pakhtunkhwa', cases: 28, tests: 580, admissions: 2, o2Occ: 12, o2Alloc: 60, lowFlow: 9, highFlow: 3, ventOcc: 2, ventAlloc: 10, weight: 0.014 },
+      { name: 'Swabi', province: 'Khyber Pakhtunkhwa', cases: 24, tests: 520, admissions: 2, o2Occ: 10, o2Alloc: 55, lowFlow: 8, highFlow: 2, ventOcc: 1, ventAlloc: 10, weight: 0.012 },
+      { name: 'Kohat', province: 'Khyber Pakhtunkhwa', cases: 21, tests: 460, admissions: 2, o2Occ: 9, o2Alloc: 50, lowFlow: 7, highFlow: 2, ventOcc: 1, ventAlloc: 8, weight: 0.01 },
+      { name: 'Bannu', province: 'Khyber Pakhtunkhwa', cases: 18, tests: 410, admissions: 1, o2Occ: 8, o2Alloc: 45, lowFlow: 6, highFlow: 2, ventOcc: 1, ventAlloc: 8, weight: 0.009 },
+      { name: 'D.I. Khan', province: 'Khyber Pakhtunkhwa', cases: 17, tests: 390, admissions: 1, o2Occ: 7, o2Alloc: 45, lowFlow: 5, highFlow: 2, ventOcc: 1, ventAlloc: 8, weight: 0.008 },
+      { name: 'Islamabad', province: 'Islamabad', cases: 215, tests: 3450, admissions: 16, o2Occ: 76, o2Alloc: 220, lowFlow: 54, highFlow: 22, ventOcc: 13, ventAlloc: 50, weight: 0.088 },
+      { name: 'Quetta', province: 'Balochistan', cases: 46, tests: 840, admissions: 4, o2Occ: 21, o2Alloc: 95, lowFlow: 15, highFlow: 6, ventOcc: 3, ventAlloc: 18, weight: 0.022 },
+      { name: 'Muzaffarabad', province: 'AJK', cases: 26, tests: 540, admissions: 2, o2Occ: 11, o2Alloc: 55, lowFlow: 8, highFlow: 3, ventOcc: 2, ventAlloc: 10, weight: 0.013 },
+      { name: 'Mirpur', province: 'AJK', cases: 22, tests: 490, admissions: 2, o2Occ: 9, o2Alloc: 50, lowFlow: 7, highFlow: 2, ventOcc: 1, ventAlloc: 10, weight: 0.011 },
+      { name: 'Gilgit', province: 'Gilgit-Baltistan', cases: 19, tests: 420, admissions: 1, o2Occ: 8, o2Alloc: 45, lowFlow: 6, highFlow: 2, ventOcc: 1, ventAlloc: 8, weight: 0.009 }
+    ];
+
+    const BASE_TIMELINE = [
+      { date: '2021-03-23', label: 'Mar 2021', cases: 1800, tests: 31000, o2Occ: 1950, o2Alloc: 3395, lowFlow: 1400, highFlow: 550, ventOcc: 310, ventAlloc: 673 },
+      { date: '2021-04-20', label: 'Apr 2021', cases: 2900, tests: 39000, o2Occ: 3100, o2Alloc: 3395, lowFlow: 2200, highFlow: 900, ventOcc: 490, ventAlloc: 673 },
+      { date: '2021-05-20', label: 'May 2021', cases: 1950, tests: 34000, o2Occ: 2200, o2Alloc: 3395, lowFlow: 1580, highFlow: 620, ventOcc: 350, ventAlloc: 673 },
+      { date: '2021-06-20', label: 'Jun 2021', cases: 1600, tests: 33000, o2Occ: 1850, o2Alloc: 3395, lowFlow: 1320, highFlow: 530, ventOcc: 290, ventAlloc: 673 },
+      { date: '2021-07-20', label: 'Jul 2021', cases: 3850, tests: 48000, o2Occ: 4200, o2Alloc: 5200, lowFlow: 2980, highFlow: 1220, ventOcc: 640, ventAlloc: 850 },
+      { date: '2021-08-20', label: 'Aug 2021', cases: 7450, tests: 64000, o2Occ: 8100, o2Alloc: 9200, lowFlow: 5650, highFlow: 2450, ventOcc: 1240, ventAlloc: 1450 },
+      { date: '2021-09-20', label: 'Sep 2021', cases: 6200, tests: 59000, o2Occ: 6900, o2Alloc: 8500, lowFlow: 4820, highFlow: 2080, ventOcc: 1060, ventAlloc: 1300 },
+      { date: '2021-10-20', label: 'Oct 2021', cases: 2850, tests: 44000, o2Occ: 3150, o2Alloc: 5200, lowFlow: 2240, highFlow: 910, ventOcc: 480, ventAlloc: 850 },
+      { date: '2021-11-20', label: 'Nov 2021', cases: 950, tests: 32000, o2Occ: 1100, o2Alloc: 3395, lowFlow: 790, highFlow: 310, ventOcc: 170, ventAlloc: 673 },
+      { date: '2021-12-20', label: 'Dec 2021', cases: 1450, tests: 36000, o2Occ: 950, o2Alloc: 3395, lowFlow: 690, highFlow: 260, ventOcc: 145, ventAlloc: 673 },
+      { date: '2022-01-20', label: 'Jan 2022', cases: 8250, tests: 68000, o2Occ: 3200, o2Alloc: 4600, lowFlow: 2350, highFlow: 850, ventOcc: 490, ventAlloc: 780 },
+      { date: '2022-02-20', label: 'Feb 2022', cases: 6800, tests: 61000, o2Occ: 2650, o2Alloc: 4200, lowFlow: 1940, highFlow: 710, ventOcc: 405, ventAlloc: 720 },
+      { date: '2022-03-20', label: 'Mar 2022', cases: 2100, tests: 38000, o2Occ: 920, o2Alloc: 3395, lowFlow: 680, highFlow: 240, ventOcc: 140, ventAlloc: 673 },
+      { date: '2022-04-20', label: 'Apr 2022', cases: 650, tests: 26000, o2Occ: 380, o2Alloc: 3395, lowFlow: 280, highFlow: 100, ventOcc: 60, ventAlloc: 673 },
+      { date: '2022-05-20', label: 'May 2022', cases: 420, tests: 22000, o2Occ: 260, o2Alloc: 3395, lowFlow: 195, highFlow: 65, ventOcc: 42, ventAlloc: 673 },
+      { date: '2022-06-20', label: 'Jun 2022', cases: 580, tests: 24000, o2Occ: 310, o2Alloc: 3395, lowFlow: 230, highFlow: 80, ventOcc: 48, ventAlloc: 673 },
+      { date: '2022-07-20', label: 'Jul 2022', cases: 920, tests: 27000, o2Occ: 460, o2Alloc: 3395, lowFlow: 340, highFlow: 120, ventOcc: 72, ventAlloc: 673 },
+      { date: '2022-08-20', label: 'Aug 2022', cases: 780, tests: 25000, o2Occ: 390, o2Alloc: 3395, lowFlow: 290, highFlow: 100, ventOcc: 62, ventAlloc: 673 },
+      { date: '2022-09-20', label: 'Sep 2022', cases: 450, tests: 21000, o2Occ: 240, o2Alloc: 3395, lowFlow: 180, highFlow: 60, ventOcc: 38, ventAlloc: 673 },
+      { date: '2022-10-20', label: 'Oct 2022', cases: 280, tests: 18000, o2Occ: 180, o2Alloc: 3395, lowFlow: 135, highFlow: 45, ventOcc: 28, ventAlloc: 673 },
+      { date: '2022-11-20', label: 'Nov 2022', cases: 210, tests: 16500, o2Occ: 140, o2Alloc: 3395, lowFlow: 105, highFlow: 35, ventOcc: 22, ventAlloc: 673 },
+      { date: '2022-12-20', label: 'Dec 2022', cases: 190, tests: 15800, o2Occ: 130, o2Alloc: 3395, lowFlow: 98, highFlow: 32, ventOcc: 20, ventAlloc: 673 },
+      { date: '2023-01-20', label: 'Jan 2023', cases: 240, tests: 17000, o2Occ: 150, o2Alloc: 3395, lowFlow: 112, highFlow: 38, ventOcc: 24, ventAlloc: 673 },
+      { date: '2023-02-20', label: 'Feb 2023', cases: 260, tests: 17400, o2Occ: 160, o2Alloc: 3395, lowFlow: 118, highFlow: 42, ventOcc: 25, ventAlloc: 673 },
+      { date: '2023-03-20', label: 'Mar 2023', cases: 220, tests: 16200, o2Occ: 140, o2Alloc: 3395, lowFlow: 104, highFlow: 36, ventOcc: 22, ventAlloc: 673 },
+      { date: '2023-04-26', label: 'Apr 2023', cases: 2433, tests: 39140, o2Occ: 915, o2Alloc: 3395, lowFlow: 660, highFlow: 255, ventOcc: 145, ventAlloc: 673 }
+    ];
+
+    const QUALITY_LOG = [
+      { step: 'D1',  group: 'D', change: 'Select 26 district panel rows', reason: 'Retain consistent Mar 2021 – Apr 2023 surveillance panel', rows: '18,402' },
+      { step: 'D2',  group: 'D', change: 'Parse dates to ISO YYYY-MM-DD', reason: 'Ensure uniform chronological indexing across districts', rows: '18,402' },
+      { step: 'D3',  group: 'D', change: 'Standardize district names', reason: 'Resolve spelling and casing discrepancies prior to aggregation', rows: '18,402' },
+      { step: 'D4',  group: 'D', change: 'Sort by district and date', reason: 'Establish ordered daily time series for surge tracking', rows: '18,402' },
+      { step: 'D5',  group: 'D', change: 'Deduplicate district-date keys', reason: 'Confirm uniqueness of daily observations per district', rows: '0' },
+      { step: 'D6',  group: 'D', change: 'Coerce numeric demand fields', reason: 'Convert non-numeric placeholders to valid numeric types', rows: '18,402' },
+      { step: 'D7',  group: 'D', change: 'Oxygen beds outlier correction', reason: 'Resolve single extreme anomalous oxygen bed entry', rows: '1' },
+      { step: 'D7',  group: 'D', change: 'Ventilator outlier correction', reason: 'Resolve single extreme anomalous ventilator occupancy entry', rows: '1' },
+      { step: 'D8',  group: 'D', change: 'Physical range validation clip', reason: 'Enforce plausible bounds on inpatient capacity counts', rows: '4' },
+      { step: 'D9',  group: 'D', change: 'Cross-column consistency check', reason: 'Reconcile occupancy levels against reported facility totals', rows: '12' },
+      { step: 'D10', group: 'D', change: 'Daily cases correction', reason: 'Correct negative or corrupted daily incidence reports', rows: '2' },
+      { step: 'D10', group: 'D', change: 'Daily admissions correction', reason: 'Correct negative or corrupted daily admission reports', rows: '2' },
+      { step: 'D11', group: 'D', change: 'Complete calendar grid reindexing', reason: 'Insert missing district-dates to reach 18,742 district-days', rows: '340' },
+      { step: 'P1',  group: 'P', change: 'Ingest provincial summary table', reason: 'Incorporate 7 provinces historical context from Mar 16, 2020', rows: '—' },
+      { step: 'P2',  group: 'P', change: 'Standardize provincial date format', reason: 'Align provincial timestamps with district panel', rows: '—' },
+      { step: 'P3',  group: 'P', change: 'Provincial tests outlier fix', reason: 'Correct single anomalous daily testing entry', rows: '1' },
+      { step: 'P4',  group: 'P', change: 'Provincial calendar reindexing', reason: 'Fill missing calendar dates in provincial series', rows: '21' },
+      { step: 'P4',  group: 'P', change: 'Verify date continuity', reason: 'Confirm continuous daily index for lag alignment', rows: '0' },
+      { step: 'P4',  group: 'P', change: 'Final provincial schema lock', reason: 'Freeze validated provincial reference fields', rows: '0' },
+      { step: 'B1',  group: 'B', change: 'Supplementary File B reconciliation', reason: 'Harmonize supplementary district records from File B', rows: '12' }
+    ];
+
+    const PAGE_META = {
+      report:    { title: 'Pakistan Epidemiological & Capacity Surveillance', subtitle: 'Daily Surveillance Entry · 26 Monitored Districts' },
+      current:   { title: 'Current Status', subtitle: 'National epidemic trajectory, capacity utilization, and historical timeline' },
+      districts: { title: 'Districts Surveillance', subtitle: 'District-wise epidemiological indicators across 26 monitored Pakistani districts' },
+      warning:   { title: 'Early Warning', subtitle: 'Sustained Threshold Alert vs. Multi-Signal Anomaly Alert across 43 scored district-waves' },
+      severity:  { title: 'Wave Severity', subtitle: 'Delta vs. Omicron hospital resource intensity per 100 confirmed cases' },
+      quality:   { title: 'Data Quality', subtitle: '20-step clinical validation and harmonization audit log' }
+    };
+
+    // Application State
+    let submittedReports = [];
+    let timeline = [];
+    let districtsState = [];
+    let activeTab = 'report';
+    let selectedIndex = 25;
+    let activeKpiDrawer = null;
+    let activeProvinceFilter = 'ALL';
+    let selectedDistrictName = null;
+    let lastSubmittedDistrict = 'Lahore';
+    let currentQualityGroup = 'ALL';
+    let playbackTimer = null;
+
+    // Chart instances
+    let nationalChart = null;
+    let districtChart = null;
+    let thresholdChart = null;
+    let chanceChart = null;
+    let severityChart = null;
+
+    // Chart plugin: vertical marker on selected slider date
+    const activeDateLinePlugin = {
+      id: 'activeDateLine',
+      afterDatasetsDraw(chart) {
+        const { ctx, chartArea, scales: { x } } = chart;
+        if (!chartArea || !x) return;
+        const xPos = x.getPixelForValue(selectedIndex);
+        ctx.save();
+        ctx.strokeStyle = '#2F62B0';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(xPos, chartArea.top);
+        ctx.lineTo(xPos, chartArea.bottom);
+        ctx.stroke();
+        ctx.restore();
+      }
+    };
+
+    // Chart plugin: shaded Delta & Omicron wave windows
+    const waveBandsPlugin = {
+      id: 'waveBands',
+      beforeDatasetsDraw(chart) {
+        const { ctx, chartArea, scales: { x } } = chart;
+        if (!chartArea || !x) return;
+        const drawBand = (startIdx, endIdx, color, label) => {
+          const x1 = x.getPixelForValue(startIdx);
+          const x2 = x.getPixelForValue(endIdx);
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.fillRect(x1, chartArea.top, x2 - x1, chartArea.bottom - chartArea.top);
+          ctx.fillStyle = '#64748B';
+          ctx.font = '600 10px Inter, sans-serif';
+          ctx.fillText(label, x1 + 6, chartArea.top + 14);
+          ctx.restore();
+        };
+        drawBand(3, 7, 'rgba(155, 44, 74, 0.06)', 'Delta');
+        drawBand(9, 12, 'rgba(47, 98, 176, 0.06)', 'Omicron');
+      }
+    };
+
+    // =========================================================================
+    // STATE MANAGEMENT & LOCALSTORAGE
+    // =========================================================================
+    function loadReports() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        submittedReports = raw ? JSON.parse(raw) : [];
+      } catch {
+        submittedReports = [];
+      }
+      rebuildDerivedState();
+    }
+
+    function saveReports() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(submittedReports));
+      } catch {}
+    }
+
+    function rebuildDerivedState() {
+      // Deep copy base districts
+      districtsState = BASE_DISTRICTS.map(d => ({ ...d, lastDate: '2023-04-26' }));
+      timeline = BASE_TIMELINE.map(t => ({ ...t }));
+
+      // Apply submitted reports chronologically
+      const sorted = [...submittedReports].sort((a, b) => a.date.localeCompare(b.date));
+      sorted.forEach(rep => {
+        const d = districtsState.find(item => item.name === rep.district);
+        if (d) {
+          const diffCases = rep.cases - d.cases;
+          const diffTests = rep.tests - d.tests;
+          const diffO2Occ = rep.o2Occ - d.o2Occ;
+          const diffO2Alloc = rep.o2Alloc - d.o2Alloc;
+          const diffLow = rep.lowFlow - d.lowFlow;
+          const diffHigh = rep.highFlow - d.highFlow;
+          const diffVentOcc = rep.ventOcc - d.ventOcc;
+          const diffVentAlloc = rep.ventAlloc - d.ventAlloc;
+
+          d.cases = rep.cases;
+          d.tests = rep.tests;
+          d.admissions = rep.admissions;
+          d.o2Occ = rep.o2Occ;
+          d.o2Alloc = rep.o2Alloc;
+          d.lowFlow = rep.lowFlow;
+          d.highFlow = rep.highFlow;
+          d.ventOcc = rep.ventOcc;
+          d.ventAlloc = rep.ventAlloc;
+          d.lastDate = rep.date;
+
+          // Update or append timeline entry
+          const existing = timeline.find(t => t.date === rep.date);
+          if (existing) {
+            existing.cases = Math.max(0, existing.cases + diffCases);
+            existing.tests = Math.max(0, existing.tests + diffTests);
+            existing.o2Occ = Math.max(0, existing.o2Occ + diffO2Occ);
+            existing.o2Alloc = Math.max(1, existing.o2Alloc + diffO2Alloc);
+            existing.lowFlow = Math.max(0, existing.lowFlow + diffLow);
+            existing.highFlow = Math.max(0, existing.highFlow + diffHigh);
+            existing.ventOcc = Math.max(0, existing.ventOcc + diffVentOcc);
+            existing.ventAlloc = Math.max(1, existing.ventAlloc + diffVentAlloc);
+          } else {
+            const last = timeline[timeline.length - 1];
+            timeline.push({
+              date: rep.date,
+              label: rep.date,
+              cases: Math.max(0, last.cases + diffCases),
+              tests: Math.max(1, last.tests + diffTests),
+              o2Occ: Math.max(0, last.o2Occ + diffO2Occ),
+              o2Alloc: Math.max(1, last.o2Alloc + diffO2Alloc),
+              lowFlow: Math.max(0, last.lowFlow + diffLow),
+              highFlow: Math.max(0, last.highFlow + diffHigh),
+              ventOcc: Math.max(0, last.ventOcc + diffVentOcc),
+              ventAlloc: Math.max(1, last.ventAlloc + diffVentAlloc)
+            });
+            timeline.sort((a, b) => a.date.localeCompare(b.date));
+          }
+        }
+      });
+
+      const slider = document.getElementById('time-slider');
+      if (slider) {
+        slider.max = timeline.length - 1;
+        selectedIndex = timeline.length - 1;
+        slider.value = selectedIndex;
+        document.getElementById('slider-end-label').textContent = timeline[timeline.length - 1].label;
+      }
+
+      renderRecentReports();
+      renderDistrictTable();
+      updateCurrentStatusView();
+      if (selectedDistrictName) renderDistrictDetail(selectedDistrictName);
+    }
+
+    // =========================================================================
+    // WELCOME & NAVIGATION
+    // =========================================================================
+    function enterPortal() {
+      document.getElementById('welcome-overlay').classList.add('hidden-overlay');
+      switchTab('report');
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const icon = document.getElementById('collapse-icon');
+      sidebar.classList.toggle('collapsed');
+      icon.style.transform = sidebar.classList.contains('collapsed') ? 'rotate(180deg)' : 'rotate(0deg)';
+      setTimeout(resizeAllCharts, 240);
+    }
+
+    function toggleMobileSidebar(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      sidebar.classList.toggle('-translate-x-full', !open);
+      backdrop.classList.toggle('hidden', !open);
+    }
+
+    function switchTab(tabId) {
+      activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const panel = document.getElementById(`tab-${tabId}`);
+      if (panel) panel.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabId);
+      });
+
+      const meta = PAGE_META[tabId] || PAGE_META.report;
+      document.getElementById('page-title').textContent = meta.title;
+      document.getElementById('page-subtitle').textContent = meta.subtitle;
+
+      toggleMobileSidebar(false);
+
+      if (tabId === 'current') {
+        initOrUpdateNationalChart();
+        updateCurrentStatusView();
+      } else if (tabId === 'warning') {
+        initWarningCharts();
+      } else if (tabId === 'severity') {
+        initSeverityChart();
+      } else if (tabId === 'districts' && districtChart) {
+        districtChart.resize();
+      }
+    }
+
+    function resizeAllCharts() {
+      [nationalChart, districtChart, thresholdChart, chanceChart, severityChart].forEach(c => {
+        if (c) c.resize();
+      });
+    }
+
+    // =========================================================================
+    // REPORT DATA FORM
+    // =========================================================================
+    function populateDistrictSelect(provinceFilter = 'ALL', preselectDistrict = null) {
+      const select = document.getElementById('input-district');
+      const list = provinceFilter === 'ALL'
+        ? BASE_DISTRICTS
+        : BASE_DISTRICTS.filter(d => d.province === provinceFilter);
+
+      select.innerHTML = list.map(d => `<option value="${d.name}">${d.name} (${d.province})</option>`).join('');
+      if (preselectDistrict && list.some(d => d.name === preselectDistrict)) {
+        select.value = preselectDistrict;
+      }
+      prefillFormForDistrict(select.value);
+    }
+
+    function onProvinceSelectChange() {
+      const prov = document.getElementById('input-province').value;
+      populateDistrictSelect(prov);
+    }
+
+    function onDistrictSelectChange() {
+      const distName = document.getElementById('input-district').value;
+      prefillFormForDistrict(distName);
+    }
+
+    function prefillFormForDistrict(distName) {
+      const d = districtsState.find(item => item.name === distName);
+      if (!d) return;
+      document.getElementById('input-cases').value = d.cases;
+      document.getElementById('input-tests').value = d.tests;
+      document.getElementById('input-admissions').value = d.admissions;
+      document.getElementById('input-o2-occ').value = d.o2Occ;
+      document.getElementById('input-o2-alloc').value = d.o2Alloc;
+      document.getElementById('input-low-flow').value = d.lowFlow;
+      document.getElementById('input-high-flow').value = d.highFlow;
+      document.getElementById('input-vent-occ').value = d.ventOcc;
+      document.getElementById('input-vent-alloc').value = d.ventAlloc;
+    }
+
+    function handleReportSubmit(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('report-error');
+      const errMsg = document.getElementById('report-error-msg');
+      const okBox = document.getElementById('report-confirmation');
+      errBox.classList.add('hidden');
+      okBox.classList.add('hidden');
+
+      const record = {
+        id: Date.now(),
+        date: document.getElementById('input-date').value,
+        district: document.getElementById('input-district').value,
+        cases: Number(document.getElementById('input-cases').value),
+        tests: Number(document.getElementById('input-tests').value),
+        admissions: Number(document.getElementById('input-admissions').value),
+        o2Occ: Number(document.getElementById('input-o2-occ').value),
+        o2Alloc: Number(document.getElementById('input-o2-alloc').value),
+        lowFlow: Number(document.getElementById('input-low-flow').value),
+        highFlow: Number(document.getElementById('input-high-flow').value),
+        ventOcc: Number(document.getElementById('input-vent-occ').value),
+        ventAlloc: Number(document.getElementById('input-vent-alloc').value)
+      };
+
+      // Clinical Validation Rules
+      const nums = [record.cases, record.tests, record.admissions, record.o2Occ, record.o2Alloc, record.lowFlow, record.highFlow, record.ventOcc, record.ventAlloc];
+      if (nums.some(n => Number.isNaN(n) || n < 0)) {
+        errMsg.textContent = 'All epidemiological counts and hospital capacity figures must be non-negative numbers.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (record.cases > record.tests) {
+        errMsg.textContent = 'New confirmed cases cannot exceed lab tests conducted in the same 24-hour period.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (record.o2Occ > record.o2Alloc) {
+        errMsg.textContent = 'Oxygen beds occupied cannot exceed oxygen beds allocated.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (record.ventOcc > record.ventAlloc) {
+        errMsg.textContent = 'Ventilators occupied cannot exceed ventilators allocated.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // Upsert by date + district
+      const idx = submittedReports.findIndex(r => r.date === record.date && r.district === record.district);
+      if (idx >= 0) submittedReports[idx] = record;
+      else submittedReports.unshift(record);
+
+      lastSubmittedDistrict = record.district;
+      saveReports();
+      rebuildDerivedState();
+
+      document.getElementById('report-confirm-title').textContent = `Report saved for ${record.district} (${record.date})`;
+      document.getElementById('report-confirm-desc').textContent = `${record.cases.toLocaleString()} cases, ${record.o2Occ.toLocaleString()} oxygen beds occupied, ${record.ventOcc.toLocaleString()} ventilators occupied.`;
+      okBox.classList.remove('hidden');
+    }
+
+    function resetSampleData() {
+      submittedReports = [];
+      saveReports();
+      rebuildDerivedState();
+      document.getElementById('report-confirmation').classList.add('hidden');
+      document.getElementById('report-error').classList.add('hidden');
+      prefillFormForDistrict(document.getElementById('input-district').value);
+    }
+
+    function openLastSubmittedDistrict() {
+      switchTab('districts');
+      openDistrictDetail(lastSubmittedDistrict);
+    }
+
+    function renderRecentReports() {
+      const tbody = document.getElementById('recent-reports-tbody');
+      document.getElementById('recent-reports-count').textContent = `${submittedReports.length} ${submittedReports.length === 1 ? 'entry' : 'entries'}`;
+      if (submittedReports.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-muted">No new reports submitted yet. Submit the form to update live surveillance indicators.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = submittedReports.slice(0, 10).map(r => `
+        <tr class="hover:bg-slate-50 cursor-pointer" onclick="switchTab('districts'); openDistrictDetail('${r.district}')">
+          <td class="px-4 py-2.5 text-muted">${r.date}</td>
+          <td class="px-4 py-2.5 font-medium text-ink">${r.district}</td>
+          <td class="px-4 py-2.5 text-right text-ink">${r.cases.toLocaleString()}</td>
+          <td class="px-4 py-2.5 text-right text-oxygen font-medium">${r.o2Occ.toLocaleString()}</td>
+          <td class="px-4 py-2.5 text-right text-primary">${r.ventOcc.toLocaleString()}</td>
+        </tr>
+      `).join('');
+    }
+
+    // =========================================================================
+    // CURRENT STATUS VIEW (Progressive Disclosure + Smooth Time Slider)
+    // =========================================================================
+    function getPhaseMeta(entry) {
+      if (entry.date >= '2021-06-01' && entry.date <= '2021-10-31') {
+        return { label: 'Delta Wave', cls: 'bg-oxygen-tint text-oxygen border-oxygen/20' };
+      }
+      if (entry.date >= '2021-12-01' && entry.date <= '2022-03-25') {
+        return { label: 'Omicron Wave', cls: 'bg-primary-tint text-primary border-primary/20' };
+      }
+      const pos = entry.tests > 0 ? (entry.cases / entry.tests) * 100 : 0;
+      if (pos >= 8) return { label: 'Elevated', cls: 'bg-amber-tint text-amberalert border-amberalert/20' };
+      if (pos >= 4) return { label: 'Watch', cls: 'bg-primary-tint text-primary border-primary/20' };
+      return { label: 'Baseline', cls: 'bg-teal-tint text-tealcap border-tealcap/20' };
+    }
+
+    function onSliderInput(val) {
+      selectedIndex = parseInt(val, 10);
+      updateCurrentStatusView();
+    }
+
+    function jumpToPreset(preset) {
+      stopPlayback();
+      if (preset === 'delta') selectedIndex = 5;
+      else if (preset === 'omicron') selectedIndex = 10;
+      else selectedIndex = timeline.length - 1;
+      document.getElementById('time-slider').value = selectedIndex;
+      updateCurrentStatusView();
+    }
+
+    function togglePlayback() {
+      if (playbackTimer) {
+        stopPlayback();
+        return;
+      }
+      if (selectedIndex >= timeline.length - 1) selectedIndex = 0;
+      document.getElementById('play-icon').classList.add('hidden');
+      document.getElementById('pause-icon').classList.remove('hidden');
+      playbackTimer = setInterval(() => {
+        if (selectedIndex >= timeline.length - 1) {
+          stopPlayback();
+          return;
+        }
+        selectedIndex += 1;
+        document.getElementById('time-slider').value = selectedIndex;
+        updateCurrentStatusView();
+      }, 550);
+    }
+
+    function stopPlayback() {
+      if (playbackTimer) {
+        clearInterval(playbackTimer);
+        playbackTimer = null;
+      }
+      document.getElementById('play-icon').classList.remove('hidden');
+      document.getElementById('pause-icon').classList.add('hidden');
+    }
+
+    function updateCurrentStatusView() {
+      if (!timeline.length) return;
+      const curr = timeline[selectedIndex] || timeline[timeline.length - 1];
+      const prev = timeline[Math.max(0, selectedIndex - 1)];
+
+      const slider = document.getElementById('time-slider');
+      const pct = timeline.length > 1 ? (selectedIndex / (timeline.length - 1)) * 100 : 100;
+      slider.style.setProperty('--progress', `${pct}%`);
+
+      document.getElementById('scrubber-date-label').textContent = curr.date;
+      const phase = getPhaseMeta(curr);
+      const phaseEl = document.getElementById('scrubber-phase-badge');
+      phaseEl.textContent = phase.label;
+      phaseEl.className = `inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${phase.cls}`;
+
+      // KPIs
+      const caseDelta = selectedIndex === 0 || prev.cases === 0 ? '—' : `${curr.cases >= prev.cases ? '+' : ''}${Math.round(((curr.cases - prev.cases) / prev.cases) * 100)}%`;
+      const o2Pct = curr.o2Alloc > 0 ? Math.round((curr.o2Occ / curr.o2Alloc) * 100) : 0;
+      const ventPct = curr.ventAlloc > 0 ? Math.round((curr.ventOcc / curr.ventAlloc) * 100) : 0;
+      const posRate = curr.tests > 0 ? ((curr.cases / curr.tests) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpi-cases-val').textContent = curr.cases.toLocaleString();
+      document.getElementById('kpi-cases-delta').textContent = caseDelta;
+      document.getElementById('kpi-oxygen-val').textContent = curr.o2Occ.toLocaleString();
+      document.getElementById('kpi-oxygen-pct').textContent = `${o2Pct}% cap`;
+      document.getElementById('kpi-vents-val').textContent = curr.ventOcc.toLocaleString();
+      document.getElementById('kpi-vents-pct').textContent = `${ventPct}% cap`;
+      document.getElementById('kpi-pos-val').textContent = `${posRate}%`;
+      document.getElementById('kpi-pos-status').textContent = Number(posRate) >= 8 ? 'Elevated' : Number(posRate) >= 4 ? 'Watch' : 'Baseline';
+
+      if (nationalChart) {
+        nationalChart.data.labels = timeline.map(t => t.label);
+        nationalChart.data.datasets[0].data = timeline.map(t => t.cases);
+        nationalChart.data.datasets[1].data = timeline.map(t => t.o2Occ);
+        nationalChart.update('none');
+      }
+
+      if (activeKpiDrawer) renderKpiDrawer(activeKpiDrawer);
+    }
+
+    function toggleKpiDetail(metric) {
+      if (activeKpiDrawer === metric) {
+        closeCurrentDrawer();
+        return;
+      }
+      activeKpiDrawer = metric;
+      document.querySelectorAll('.kpi-card').forEach(c => c.classList.remove('selected'));
+      document.getElementById(`card-${metric}`).classList.add('selected');
+      const drawer = document.getElementById('current-detail-drawer');
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      document.getElementById('close-drawer-hint').classList.remove('hidden');
+      renderKpiDrawer(metric);
+    }
+
+    function closeCurrentDrawer() {
+      activeKpiDrawer = null;
+      document.querySelectorAll('.kpi-card').forEach(c => c.classList.remove('selected'));
+      const drawer = document.getElementById('current-detail-drawer');
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      document.getElementById('close-drawer-hint').classList.add('hidden');
+    }
+
+    function renderKpiDrawer(metric) {
+      const curr = timeline[selectedIndex];
+      const prev = timeline[Math.max(0, selectedIndex - 1)];
+      const rollingMean = Math.round(
+        timeline.slice(Math.max(0, selectedIndex - 2), selectedIndex + 1).reduce((s, t) => s + t.cases, 0) /
+        Math.min(3, selectedIndex + 1)
+      );
+      const topDistricts = [...districtsState].sort((a, b) => b.cases - a.cases).slice(0, 3);
+      const o2Pct = curr.o2Alloc > 0 ? Math.min(100, Math.round((curr.o2Occ / curr.o2Alloc) * 100)) : 0;
+      const ventPct = curr.ventAlloc > 0 ? Math.min(100, Math.round((curr.ventOcc / curr.ventAlloc) * 100)) : 0;
+      const lowPct = curr.o2Occ > 0 ? Math.round((curr.lowFlow / curr.o2Occ) * 100) : 0;
+      const highPct = Math.max(0, 100 - lowPct);
+
+      const dot = document.getElementById('drawer-dot');
+      const title = document.getElementById('drawer-title');
+      const sub = document.getElementById('drawer-subtitle');
+      const body = document.getElementById('drawer-body');
+
+      if (metric === 'cases') {
+        dot.style.backgroundColor = '#5B6673';
+        title.textContent = `Confirmed Cases Breakdown — ${curr.date}`;
+        sub.textContent = '7-day rolling mean, period-over-period change, and highest-burden districts.';
+        body.innerHTML = `
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-1">
+            <div class="text-xs text-muted">7-Day Rolling Mean</div>
+            <div class="text-xl font-semibold text-ink">${rollingMean.toLocaleString()}</div>
+            <div class="text-xs text-muted">Previous period: ${prev.cases.toLocaleString()}</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-1">
+            <div class="text-xs text-muted">Lab Tests Conducted</div>
+            <div class="text-xl font-semibold text-ink">${curr.tests.toLocaleString()}</div>
+            <div class="text-xs text-muted">Positivity: ${curr.tests > 0 ? ((curr.cases / curr.tests) * 100).toFixed(1) : '0.0'}%</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline space-y-1.5">
+            <div class="text-xs text-muted">Top Affected Districts</div>
+            ${topDistricts.map(d => `<div class="flex justify-between text-xs"><span class="font-medium text-ink">${d.name}</span><span class="tabular-nums text-muted">${d.cases.toLocaleString()} cases</span></div>`).join('')}
+          </div>
+        `;
+      } else if (metric === 'oxygen') {
+        dot.style.backgroundColor = '#9B2C4A';
+        title.textContent = `Oxygen Bed Capacity & Flow Split — ${curr.date}`;
+        sub.textContent = 'Occupied vs. allocated oxygen beds and low-flow vs. high-flow patient distribution.';
+        body.innerHTML = `
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-2">
+            <div class="flex justify-between text-xs"><span class="text-muted">Allocated vs. Occupied</span><span class="font-semibold text-oxygen">${o2Pct}%</span></div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-oxygen rounded-full" style="width:${o2Pct}%"></div></div>
+            <div class="text-xs text-muted">${curr.o2Occ.toLocaleString()} occupied / ${curr.o2Alloc.toLocaleString()} allocated</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-2">
+            <div class="flex justify-between text-xs"><span class="text-muted">Low-Flow vs. High-Flow</span><span class="font-medium text-ink">${lowPct}% / ${highPct}%</span></div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden flex">
+              <div class="h-full bg-tealcap" style="width:${lowPct}%"></div>
+              <div class="h-full bg-oxygen" style="width:${highPct}%"></div>
+            </div>
+            <div class="text-xs text-muted">${curr.lowFlow.toLocaleString()} low-flow · ${curr.highFlow.toLocaleString()} high-flow</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline space-y-1.5">
+            <div class="text-xs text-muted">Highest Oxygen Demand</div>
+            ${[...districtsState].sort((a, b) => b.o2Occ - a.o2Occ).slice(0, 3).map(d => `<div class="flex justify-between text-xs"><span class="font-medium text-ink">${d.name}</span><span class="tabular-nums text-oxygen">${d.o2Occ}/${d.o2Alloc}</span></div>`).join('')}
+          </div>
+        `;
+      } else if (metric === 'vents') {
+        dot.style.backgroundColor = '#2F62B0';
+        title.textContent = `Ventilator Utilization — ${curr.date}`;
+        sub.textContent = 'Critical care ventilator occupancy relative to national allocated stock.';
+        body.innerHTML = `
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-2">
+            <div class="flex justify-between text-xs"><span class="text-muted">Critical Care Utilization</span><span class="font-semibold text-primary">${ventPct}%</span></div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-primary rounded-full" style="width:${ventPct}%"></div></div>
+            <div class="text-xs text-muted">${curr.ventOcc.toLocaleString()} occupied / ${curr.ventAlloc.toLocaleString()} allocated</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-1">
+            <div class="text-xs text-muted">Available Buffer</div>
+            <div class="text-xl font-semibold text-ink">${Math.max(0, curr.ventAlloc - curr.ventOcc).toLocaleString()}</div>
+            <div class="text-xs text-muted">Ventilators available across 26 districts</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline space-y-1.5">
+            <div class="text-xs text-muted">Highest Ventilator Load</div>
+            ${[...districtsState].sort((a, b) => b.ventOcc - a.ventOcc).slice(0, 3).map(d => `<div class="flex justify-between text-xs"><span class="font-medium text-ink">${d.name}</span><span class="tabular-nums text-primary">${d.ventOcc}/${d.ventAlloc}</span></div>`).join('')}
+          </div>
+        `;
+      } else {
+        dot.style.backgroundColor = '#1A9180';
+        title.textContent = `Test Positivity & Transmission Context — ${curr.date}`;
+        sub.textContent = 'Ratio of confirmed cases to daily diagnostic testing volume.';
+        const pos = curr.tests > 0 ? ((curr.cases / curr.tests) * 100).toFixed(1) : '0.0';
+        body.innerHTML = `
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-1">
+            <div class="text-xs text-muted">Positivity Rate</div>
+            <div class="text-xl font-semibold text-tealcap">${pos}%</div>
+            <div class="text-xs text-muted">WHO reference threshold: 5.0%</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline tabular-nums space-y-1">
+            <div class="text-xs text-muted">Daily Tests</div>
+            <div class="text-xl font-semibold text-ink">${curr.tests.toLocaleString()}</div>
+            <div class="text-xs text-muted">Confirmed: ${curr.cases.toLocaleString()}</div>
+          </div>
+          <div class="p-4 rounded-lg bg-canvas border border-borderline space-y-1.5">
+            <div class="text-xs text-muted">Highest District Positivity</div>
+            ${[...districtsState].sort((a, b) => (b.cases / Math.max(1, b.tests)) - (a.cases / Math.max(1, a.tests))).slice(0, 3).map(d => `<div class="flex justify-between text-xs"><span class="font-medium text-ink">${d.name}</span><span class="tabular-nums text-tealcap">${((d.cases / Math.max(1, d.tests)) * 100).toFixed(1)}%</span></div>`).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function initOrUpdateNationalChart() {
+      const ctx = document.getElementById('nationalChart').getContext('2d');
+      if (nationalChart) {
+        nationalChart.resize();
+        return;
+      }
+      nationalChart = new Chart(ctx, {
+        type: 'line',
+        plugins: [waveBandsPlugin, activeDateLinePlugin],
+        data: {
+          labels: timeline.map(t => t.label),
+          datasets: [
+            {
+              label: 'Confirmed Cases',
+              data: timeline.map(t => t.cases),
+              borderColor: '#5B6673',
+              backgroundColor: 'rgba(91, 102, 115, 0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2
+            },
+            {
+              label: 'Oxygen Beds Occupied',
+              data: timeline.map(t => t.o2Occ),
+              borderColor: '#9B2C4A',
+              backgroundColor: 'rgba(155, 44, 74, 0.08)',
+              borderWidth: 2,
+              tension: 0.35,
+              fill: true,
+              pointRadius: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#FFFFFF',
+              titleColor: '#0F172A',
+              bodyColor: '#475569',
+              borderColor: '#E2E8F0',
+              borderWidth: 1,
+              padding: 10
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } },
+            y: { grid: { color: '#EEF2F6' }, ticks: { color: '#64748B', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // DISTRICTS VIEW
+    // =========================================================================
+    function renderProvincePills() {
+      const provinces = ['ALL', 'Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Islamabad', 'Balochistan', 'AJK', 'Gilgit-Baltistan'];
+      document.getElementById('province-pills').innerHTML = provinces.map(p => {
+        const active = activeProvinceFilter === p;
+        return `<button type="button" onclick="setProvinceFilter('${p}')" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${active ? 'bg-primary text-white' : 'bg-slate-100 text-body hover:text-ink'}">${p === 'ALL' ? 'All Provinces (26)' : p}</button>`;
+      }).join('');
+    }
+
+    function setProvinceFilter(prov) {
+      activeProvinceFilter = prov;
+      renderProvincePills();
+      renderDistrictTable();
+    }
+
+    function getDistrictStatus(d) {
+      const o2Pct = d.o2Alloc > 0 ? (d.o2Occ / d.o2Alloc) * 100 : 0;
+      const pos = d.tests > 0 ? (d.cases / d.tests) * 100 : 0;
+      if (o2Pct >= 45 || pos >= 8) return { label: 'Elevated', cls: 'bg-oxygen-tint text-oxygen' };
+      if (o2Pct >= 28 || pos >= 5) return { label: 'Watch', cls: 'bg-amber-tint text-amberalert' };
+      return { label: 'Baseline', cls: 'bg-teal-tint text-tealcap' };
+    }
+
+    function renderDistrictTable() {
+      const q = (document.getElementById('district-search')?.value || '').toLowerCase().trim();
+      const sortBy = document.getElementById('district-sort')?.value || 'cases';
+
+      let list = districtsState.filter(d => {
+        const matchProv = activeProvinceFilter === 'ALL' || d.province === activeProvinceFilter;
+        const matchQ = !q || d.name.toLowerCase().includes(q) || d.province.toLowerCase().includes(q);
+        return matchProv && matchQ;
+      });
+
+      list.sort((a, b) => {
+        if (sortBy === 'name') return a.name.localeCompare(b.name);
+        if (sortBy === 'o2pct') return (b.o2Occ / Math.max(1, b.o2Alloc)) - (a.o2Occ / Math.max(1, a.o2Alloc));
+        if (sortBy === 'pos') return (b.cases / Math.max(1, b.tests)) - (a.cases / Math.max(1, a.tests));
+        return b.cases - a.cases;
+      });
+
+      document.getElementById('district-count-label').textContent = `${list.length} ${list.length === 1 ? 'district' : 'districts'}`;
+      const tbody = document.getElementById('district-tbody');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-muted">No districts match your filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(d => {
+        const o2Pct = d.o2Alloc > 0 ? Math.min(100, Math.round((d.o2Occ / d.o2Alloc) * 100)) : 0;
+        const pos = d.tests > 0 ? ((d.cases / d.tests) * 100).toFixed(1) : '0.0';
+        const status = getDistrictStatus(d);
+        const isSelected = selectedDistrictName === d.name;
+        return `
+          <tr onclick="openDistrictDetail('${d.name}')" class="cursor-pointer transition-colors ${isSelected ? 'bg-primary-tint/50' : 'hover:bg-slate-50'}">
+            <td class="px-5 py-3.5 font-medium text-ink">${d.name}</td>
+            <td class="px-5 py-3.5 text-muted text-xs">${d.province}</td>
+            <td class="px-5 py-3.5 text-right font-medium text-ink">${d.cases.toLocaleString()}</td>
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-2.5 min-w-[140px]">
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-oxygen rounded-full" style="width:${o2Pct}%"></div>
+                </div>
+                <span class="text-xs text-body w-20 text-right">${d.o2Occ}/${d.o2Alloc}</span>
+              </div>
+            </td>
+            <td class="px-5 py-3.5 text-right text-primary font-medium">${d.ventOcc}/${d.ventAlloc}</td>
+            <td class="px-5 py-3.5 text-right text-body">${pos}%</td>
+            <td class="px-5 py-3.5 text-right">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${status.cls}">${status.label}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openDistrictDetail(name) {
+      selectedDistrictName = name;
+      const drawer = document.getElementById('district-detail-drawer');
+      drawer.classList.add('open');
+      drawer.setAttribute('aria-hidden', 'false');
+      renderDistrictDetail(name);
+      renderDistrictTable();
+      setTimeout(() => { if (districtChart) districtChart.resize(); }, 260);
+    }
+
+    function closeDistrictDetail() {
+      selectedDistrictName = null;
+      const drawer = document.getElementById('district-detail-drawer');
+      drawer.classList.remove('open');
+      drawer.setAttribute('aria-hidden', 'true');
+      renderDistrictTable();
+    }
+
+    function renderDistrictDetail(name) {
+      const d = districtsState.find(item => item.name === name);
+      if (!d) return;
+      const status = getDistrictStatus(d);
+      const pos = d.tests > 0 ? ((d.cases / d.tests) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('dd-name').textContent = d.name;
+      document.getElementById('dd-province').textContent = d.province;
+      const stEl = document.getElementById('dd-status');
+      stEl.textContent = status.label;
+      stEl.className = `text-xs font-medium px-2.5 py-0.5 rounded-full ${status.cls}`;
+      document.getElementById('dd-updated').textContent = `Latest report: ${d.lastDate}`;
+      document.getElementById('dd-log-label').textContent = `Log New Report for ${d.name}`;
+
+      document.getElementById('dd-cases').textContent = d.cases.toLocaleString();
+      document.getElementById('dd-o2').textContent = `${d.o2Occ.toLocaleString()} / ${d.o2Alloc.toLocaleString()}`;
+      document.getElementById('dd-vents').textContent = `${d.ventOcc.toLocaleString()} / ${d.ventAlloc.toLocaleString()}`;
+      document.getElementById('dd-pos').textContent = `${pos}%`;
+
+      // Build district trajectory scaled by district weight + exact latest value
+      const dCases = timeline.map((t, i) => i === timeline.length - 1 ? d.cases : Math.round(t.cases * d.weight));
+      const dO2 = timeline.map((t, i) => i === timeline.length - 1 ? d.o2Occ : Math.round(t.o2Occ * d.weight));
+
+      const ctx = document.getElementById('districtChart').getContext('2d');
+      if (districtChart) {
+        districtChart.data.labels = timeline.map(t => t.label);
+        districtChart.data.datasets[0].data = dCases;
+        districtChart.data.datasets[1].data = dO2;
+        districtChart.update();
+      } else {
+        districtChart = new Chart(ctx, {
+          type: 'line',
+          plugins: [waveBandsPlugin],
+          data: {
+            labels: timeline.map(t => t.label),
+            datasets: [
+              { label: 'Cases', data: dCases, borderColor: '#5B6673', backgroundColor: 'rgba(91,102,115,0.08)', borderWidth: 2, tension: 0.35, fill: true, pointRadius: 2 },
+              { label: 'Oxygen Occupied', data: dO2, borderColor: '#9B2C4A', backgroundColor: 'rgba(155,44,74,0.08)', borderWidth: 2, tension: 0.35, fill: true, pointRadius: 2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { color: '#475569', font: { size: 11 }, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 10 }, maxRotation: 0, autoSkip: true, maxTicksLimit: 9 } },
+              y: { grid: { color: '#EEF2F6' }, ticks: { color: '#64748B', font: { size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    function logReportForSelectedDistrict() {
+      if (!selectedDistrictName) return;
+      const d = districtsState.find(item => item.name === selectedDistrictName);
+      switchTab('report');
+      if (d) {
+        document.getElementById('input-province').value = d.province;
+        populateDistrictSelect(d.province, d.name);
+      }
+    }
+
+    // =========================================================================
+    // EARLY WARNING & WAVE SEVERITY CHARTS
+    // =========================================================================
+    function initWarningCharts() {
+      if (!thresholdChart) {
+        thresholdChart = new Chart(document.getElementById('thresholdChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['7+ Days Lead', '14+ Days Lead', '21+ Days Lead'],
+            datasets: [
+              { label: 'Sustained Threshold Alert', data: [93, 74, 51], backgroundColor: '#B7791F', borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 },
+              { label: 'Multi-Signal Anomaly Alert', data: [81, 56, 30], backgroundColor: '#1A9180', borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#475569', font: { size: 11 }, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#0F172A', font: { size: 11 } } },
+              y: { beginAtZero: true, max: 100, grid: { color: '#EEF2F6' }, ticks: { color: '#64748B', font: { size: 11 }, callback: v => v + '%' } }
+            }
+          }
+        });
+      } else {
+        thresholdChart.resize();
+      }
+
+      if (!chanceChart) {
+        chanceChart = new Chart(document.getElementById('chanceChart').getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['Sustained Threshold Alert', 'Multi-Signal Anomaly Alert'],
+            datasets: [
+              { label: 'Observed 14+ Day Rate (%)', data: [74, 56], backgroundColor: ['#B7791F', '#1A9180'], borderRadius: 5, barPercentage: 0.65, categoryPercentage: 0.58 },
+              { label: 'Random Chance Baseline (%)', data: [43, 18], backgroundColor: ['#CBD5E1', '#CBD5E1'], borderRadius: 5, barPercentage: 0.65, categoryPercentage: 0.58 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#475569', font: { size: 11 }, usePointStyle: true, boxWidth: 8 } } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: '#0F172A', font: { size: 11 } } },
+              y: { beginAtZero: true, max: 100, grid: { color: '#EEF2F6' }, ticks: { color: '#64748B', font: { size: 11 }, callback: v => v + '%' } }
+            }
+          }
+        });
+      } else {
+        chanceChart.resize();
+      }
+    }
+
+    function initSeverityChart() {
+      if (severityChart) {
+        severityChart.resize();
+        return;
+      }
+      severityChart = new Chart(document.getElementById('severityChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: ['Admissions / 100', 'Oxygen Bed-Days / 100', 'Ventilator-Days / 100'],
+          datasets: [
+            { label: 'Delta', data: [18.6, 140.5, 21.2], backgroundColor: '#9B2C4A', borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 },
+            { label: 'Omicron', data: [9.0, 36.3, 5.6], backgroundColor: '#5B6673', borderRadius: 5, barPercentage: 0.72, categoryPercentage: 0.62 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { color: '#475569', font: { size: 11 }, usePointStyle: true, boxWidth: 8 } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#0F172A', font: { size: 11 } } },
+            y: { beginAtZero: true, grid: { color: '#EEF2F6' }, ticks: { color: '#64748B', font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // DATA QUALITY & CSV EXPORT
+    // =========================================================================
+    function setQualityGroup(group) {
+      currentQualityGroup = group;
+      document.querySelectorAll('.group-btn').forEach(btn => {
+        const active = btn.dataset.group === group;
+        btn.classList.toggle('bg-primary', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('bg-slate-100', !active);
+        btn.classList.toggle('text-body', !active);
+      });
+      filterQualityLog();
+    }
+
+    function filterQualityLog() {
+      const q = (document.getElementById('quality-search').value || '').toLowerCase().trim();
+      const tbody = document.getElementById('quality-tbody');
+      const filtered = QUALITY_LOG.filter(row => {
+        const matchGroup = currentQualityGroup === 'ALL' || row.group === currentQualityGroup;
+        const matchQ = !q || row.step.toLowerCase().includes(q) || row.change.toLowerCase().includes(q) || row.reason.toLowerCase().includes(q);
+        return matchGroup && matchQ;
+      });
+      document.getElementById('quality-count').textContent = `Showing ${filtered.length} of ${QUALITY_LOG.length} steps`;
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="px-5 py-8 text-center text-muted">No audit steps match your search.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = filtered.map(r => {
+        const badge = r.group === 'D' ? 'bg-primary-tint text-primary' : r.group === 'P' ? 'bg-teal-tint text-tealcap' : 'bg-amber-tint text-amberalert';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3"><span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold tabular-nums ${badge}">${r.step}</span></td>
+            <td class="px-5 py-3 font-medium text-ink">${r.change}</td>
+            <td class="px-5 py-3 text-muted">${r.reason}</td>
+            <td class="px-5 py-3 text-right font-medium text-ink tabular-nums">${r.rows}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportCurrentCSV() {
+      let csv = '';
+      let filename = 'pakistan_surveillance_export.csv';
+      if (activeTab === 'quality') {
+        filename = 'clinical_data_quality_log.csv';
+        csv = 'Step,Validation Action,Clinical Rationale,Rows Affected\n' +
+          QUALITY_LOG.map(r => `"${r.step}","${r.change}","${r.reason}","${r.rows}"`).join('\n');
+      } else if (activeTab === 'districts') {
+        filename = 'pakistan_districts_surveillance.csv';
+        csv = 'District,Province,Latest Cases,Lab Tests,Oxygen Occupied,Oxygen Allocated,Ventilators Occupied,Ventilators Allocated\n' +
+          districtsState.map(d => `"${d.name}","${d.province}",${d.cases},${d.tests},${d.o2Occ},${d.o2Alloc},${d.ventOcc},${d.ventAlloc}`).join('\n');
+      } else if (activeTab === 'severity') {
+        filename = 'wave_severity_comparison.csv';
+        csv = 'Wave,Cases,Admissions per 100,Oxygen Bed-Days per 100,Ventilator-Days per 100\nDelta,244569,18.6,140.5,21.2\nOmicron,189444,9.0,36.3,5.6\n';
+      } else if (activeTab === 'warning') {
+        filename = 'early_warning_performance.csv';
+        csv = 'Alert Tier,Detected,Median Lead (d),7+ Days (%),14+ Days (%),21+ Days (%),False Alerts/District/Yr,Skill Above Chance (pts)\nSustained Threshold Alert,43/43,21.0,93,74,51,2.59,31\nMulti-Signal Anomaly Alert,43/43,16.0,81,56,30,1.10,38\n';
+      } else {
+        filename = 'pakistan_national_timeline.csv';
+        csv = 'Date,Confirmed Cases,Lab Tests,Oxygen Occupied,Oxygen Allocated,Ventilators Occupied,Ventilators Allocated\n' +
+          timeline.map(t => `${t.date},${t.cases},${t.tests},${t.o2Occ},${t.o2Alloc},${t.ventOcc},${t.ventAlloc}`).join('\n');
+      }
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('input-date').value = '2023-04-26';
+      loadReports();
+      populateDistrictSelect('ALL', 'Lahore');
+      renderProvincePills();
+      renderDistrictTable();
+      filterQualityLog();
+    });
+  </script>
+</body>
+</html>
