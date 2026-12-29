@@ -37,6 +37,32 @@
     }
     .tabular-nums { font-variant-numeric: tabular-nums; }
 
+    /* Welcome Screen Overlay */
+    #welcome-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #F5F7FA;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+      text-align: center;
+      opacity: 1;
+      transform: scale(1);
+      transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1), transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #welcome-screen.fade-out {
+      opacity: 0;
+      transform: scale(0.98);
+      pointer-events: none;
+    }
+    #welcome-screen.hidden-overlay {
+      display: none;
+    }
+
     /* Pixel-Perfect Sidebar Layout */
     #sidebar {
       width: 232px;
@@ -287,6 +313,18 @@
 <body class="flex h-screen w-screen bg-[#F5F7FA] text-[#1E293B]">
 
   <!-- ========================================================= -->
+  <!-- 1. RESTORED MINIMAL WELCOME SCREEN                        -->
+  <!-- ========================================================= -->
+  <div id="welcome-screen" role="dialog" aria-modal="true" aria-label="Welcome">
+    <h1 class="text-2xl sm:text-4xl font-semibold text-[#1E293B] tracking-tight max-w-2xl leading-snug">
+      Pakistan Epidemiological &amp; Capacity Surveillance
+    </h1>
+    <button id="open-portal-btn" type="button" class="px-7 py-3 rounded-xl bg-[#2F62B0] hover:bg-[#234C8A] text-white text-sm font-semibold shadow-sm hover:shadow-md transition-all cursor-pointer">
+      Open Portal
+    </button>
+  </div>
+
+  <!-- ========================================================= -->
   <!-- PIXEL-PERFECT COLLAPSIBLE SIDEBAR                         -->
   <!-- ========================================================= -->
   <aside id="sidebar">
@@ -359,9 +397,18 @@
       </nav>
     </div>
 
-    <!-- Bottom External Link -->
-    <div class="sidebar-footer">
-      <a href="https://pakistan-epidemiological-surveillance-ljnhtrpqkzy9sahmvusytz.streamlit.app/" target="_blank" rel="noopener noreferrer" class="nav-item ext-nav-item" data-tip="Live Prediction|Opens the hosted Python forecasting engine in a new tab.">
+    <!-- Sidebar Footer: Welcome + Live Prediction -->
+    <div class="sidebar-footer flex flex-col gap-1">
+      <button id="show-welcome-btn" type="button" class="nav-item" data-tip="Welcome Screen|Return to the minimal portal entry screen.">
+        <span class="nav-icon">
+          <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Welcome</span>
+      </button>
+
+      <a href="#live-prediction" class="nav-item ext-nav-item" data-tip="Live Prediction|Placeholder link for the hosted Python forecasting engine.">
         <span class="nav-icon">
           <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>
@@ -377,39 +424,23 @@
   <!-- ========================================================= -->
   <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
 
-    <!-- 52px Top Compact Toolbar -->
+    <!-- 2. DECLUTTERED TOP TOOLBAR (District, Upload CSV, Manual Entry ONLY) -->
     <header class="h-[52px] bg-white border-b border-[#E5E9F0] px-4 flex items-center justify-between gap-3 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
         <h1 id="page-title" class="text-[14px] font-semibold text-[#1E293B] tracking-tight truncate">Predict &amp; Warn</h1>
         <span id="records-pill" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F5F7FA] text-[#64748B] border border-[#E5E9F0] tabular-nums" data-tip="Local Surveillance Store|Daily records currently loaded and persisted in this browser.">0 rows</span>
       </div>
 
-      <!-- Compact Right Pill Controls -->
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+      <div class="flex items-center gap-2 py-1 shrink-0">
         <select id="global-district-select" aria-label="District" class="h-8 rounded-lg border border-[#E5E9F0] bg-[#F8FAFC] px-2.5 text-xs font-medium text-[#1E293B] focus:outline-none focus:border-[#2F62B0]" data-tip="Active District|Switch the district displayed in forecasts and trends."></select>
 
         <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden">
-        <button id="upload-csv-btn" type="button" class="h-8 px-3 rounded-lg bg-[#2F62B0] hover:bg-[#234C8A] text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors" data-tip="Upload CSV|Import daily district surveillance CSV. Auto-maps standard columns and immediately scores signals.">
+        <button id="upload-csv-btn" type="button" class="h-8 px-3 rounded-lg bg-[#2F62B0] hover:bg-[#234C8A] text-white text-xs font-medium inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer" data-tip="Upload CSV|Import daily district surveillance CSV. Auto-maps standard columns and immediately scores signals.">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           Upload CSV
         </button>
 
-        <button id="bridge-data-btn" type="button" class="h-8 px-2.5 rounded-lg border border-[#DCE7F7] bg-[#EEF4FC] hover:bg-[#E2ECF9] text-[#2F62B0] text-xs font-medium shrink-0 transition-colors" data-tip="Bridge 2023–26|Generates May 2023–Aug 2026 continuity data for 6 key districts, merges it live, and downloads the CSV.">
-          Bridge 2023–26
-        </button>
-
-        <div class="inline-flex h-8 rounded-lg border border-[#E5E9F0] overflow-hidden text-[11px] font-medium shrink-0" data-tip="Supply Delivery Delay|Lead time (7, 14, or 21 days) used to calculate safe target oxygen cylinder stock (L + 7 days).">
-          <button type="button" data-delay="7" class="delay-btn px-2 bg-white text-[#64748B] hover:bg-[#F5F7FA]">7d</button>
-          <button type="button" data-delay="14" class="delay-btn px-2 bg-[#2F62B0] text-white">14d</button>
-          <button type="button" data-delay="21" class="delay-btn px-2 bg-white text-[#64748B] hover:bg-[#F5F7FA]">21d</button>
-        </div>
-
-        <label class="h-8 px-2.5 rounded-lg border border-[#E5E9F0] bg-white inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1E293B] cursor-pointer select-none shrink-0" data-tip="+20% Surge Buffer|Adds a 20% safety margin to Safe (upper-bound) demand forecasts during rising case phases.">
-          <input id="buffer-checkbox" type="checkbox" class="rounded border-[#CBD5E1] text-[#9B2C4A] focus:ring-[#9B2C4A]">
-          +20% Buffer
-        </label>
-
-        <button id="open-manual-btn" type="button" class="h-8 px-2.5 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-[#1E293B] text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors" data-tip="Manual Daily Entry|Open slide-over form to submit a single district's daily report.">
+        <button id="open-manual-btn" type="button" class="h-8 px-2.5 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-[#1E293B] text-xs font-medium inline-flex items-center gap-1 shrink-0 transition-colors cursor-pointer" data-tip="Manual Daily Entry|Open slide-over form to submit a single district's daily report.">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Manual Entry
         </button>
@@ -462,14 +493,26 @@
         <div class="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4 flex-1 min-h-0">
           <!-- Left Column: Forecast Table + Severity Rate Chart -->
           <div class="flex flex-col gap-3.5 min-h-0">
-            <!-- Live Demand Forecast Table -->
+            <!-- 3. LIVE DEMAND FORECAST WITH INLINE HORIZON FILTER & +20% BUFFER -->
             <div class="clinical-card overflow-hidden shrink-0">
-              <div class="px-4 py-2.5 border-b border-[#E5E9F0] flex items-center justify-between">
+              <div class="px-4 py-2.5 border-b border-[#E5E9F0] flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <h2 class="text-[13px] font-semibold text-[#1E293B]">Live Demand Forecast</h2>
                   <span class="info-dot" data-tip="Likely vs. Safe Forecast|Likely represents expected median demand; Safe represents upper-bound surge demand for procurement.">?</span>
+                  <span id="forecast-district-tag" class="text-[11px] font-medium text-[#64748B]">Lahore</span>
                 </div>
-                <span id="forecast-district-tag" class="text-[11px] font-medium text-[#64748B]">Lahore</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <div class="inline-flex h-7 rounded-lg border border-[#E5E9F0] overflow-hidden text-[11px] font-medium shrink-0" data-tip="Forecast Horizon Filter|Show All horizons (+7, +14, +21 days) or isolate a single horizon and set the target cover KPI.">
+                    <button type="button" data-horizon="all" class="horizon-btn px-2.5 bg-[#2F62B0] text-white cursor-pointer">All</button>
+                    <button type="button" data-horizon="7" class="horizon-btn px-2.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">7d</button>
+                    <button type="button" data-horizon="14" class="horizon-btn px-2.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">14d</button>
+                    <button type="button" data-horizon="21" class="horizon-btn px-2.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">21d</button>
+                  </div>
+                  <label class="h-7 px-2.5 rounded-lg border border-[#E5E9F0] bg-white inline-flex items-center gap-1.5 text-[11px] font-medium text-[#1E293B] cursor-pointer select-none shrink-0" data-tip="+20% Surge Buffer|Adds a 20% safety margin to Safe (upper-bound) demand forecasts during rising case phases.">
+                    <input id="buffer-checkbox" type="checkbox" class="rounded border-[#CBD5E1] text-[#9B2C4A] focus:ring-[#9B2C4A]">
+                    +20% Buffer
+                  </label>
+                </div>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left">
@@ -488,14 +531,14 @@
               </div>
             </div>
 
-            <!-- Prediction & Severity Rate Chart -->
+            <!-- 4. Prediction & Severity Rate Chart (Live-Linked to Dismiss) -->
             <div class="clinical-card p-3.5 flex-1 min-h-[180px] flex flex-col">
-              <div class="flex items-center justify-between mb-2 shrink-0">
+              <div class="flex items-center justify-between mb-2 shrink-0 gap-2">
                 <div class="flex items-center gap-2">
                   <h2 class="text-[13px] font-semibold text-[#1E293B]">Prediction &amp; Severity Rate</h2>
-                  <span class="info-dot" data-tip="Severity Distribution|Proportion of evaluated district-days classified as Critical, High, Moderate, Low, or Normal.">?</span>
+                  <span class="info-dot" data-tip="Live Severity Distribution|Updates immediately when alerts are dismissed. Dismissed signals move out of active tiers into Normal / Dismissed.">?</span>
                 </div>
-                <span id="rate-summary-badge" class="text-[11px] text-[#64748B] tabular-nums">0 signals</span>
+                <span id="rate-summary-badge" class="text-[11px] text-[#64748B] tabular-nums">0 active · 0 dismissed · 0 normal</span>
               </div>
               <div class="relative flex-1 min-h-0 w-full">
                 <canvas id="severity-rate-chart"></canvas>
@@ -511,7 +554,7 @@
                 <h2 class="text-[13px] font-semibold text-[#1E293B]">Priority Signal Queue</h2>
                 <span class="info-dot" data-tip="Priority Signal Queue|Unverified early-warning signals strictly ordered Critical → High → Moderate → Low. Hover or click any card for the 5-question clinical brief.">?</span>
               </div>
-              <button id="goto-alerts-btn" type="button" class="text-[11px] font-medium text-[#2F62B0] hover:underline">Full Log</button>
+              <button id="goto-alerts-btn" type="button" class="text-[11px] font-medium text-[#2F62B0] hover:underline cursor-pointer">Full Log</button>
             </div>
             <div id="signal-queue-body" class="flex-1 min-h-0 overflow-y-auto p-3 space-y-2"></div>
           </div>
@@ -525,17 +568,17 @@
         <div class="clinical-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex rounded-lg border border-[#E5E9F0] overflow-hidden text-xs font-medium">
-              <button type="button" data-status="All" class="alert-status-btn px-3 py-1.5 bg-[#2F62B0] text-white">All</button>
-              <button type="button" data-status="Active" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA]">Active</button>
-              <button type="button" data-status="Verified" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA]">Verified</button>
-              <button type="button" data-status="Dismissed" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA]">Dismissed</button>
+              <button type="button" data-status="All" class="alert-status-btn px-3 py-1.5 bg-[#2F62B0] text-white cursor-pointer">All</button>
+              <button type="button" data-status="Active" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">Active</button>
+              <button type="button" data-status="Verified" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">Verified</button>
+              <button type="button" data-status="Dismissed" class="alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">Dismissed</button>
             </div>
             <input id="alert-search-input" type="text" placeholder="Filter district or date..." class="h-8 rounded-lg border border-[#E5E9F0] px-3 text-xs w-48 focus:outline-none focus:border-[#2F62B0]">
           </div>
           <div class="flex items-center gap-2">
-            <button id="export-csv-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#1E293B]" data-tip="Export CSV|Download all loaded daily records as a CSV file.">Export CSV</button>
-            <button id="export-json-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#1E293B]" data-tip="Export JSON|Download full backup including records and alert verification statuses.">Export JSON</button>
-            <button id="reset-local-btn" type="button" class="h-8 px-3 rounded-lg border border-[#F2C6CF] bg-[#FDF2F4] hover:bg-[#F9E3E8] text-xs font-medium text-[#9B2C4A]" data-tip="Reset Local Data|Clear all uploaded rows and alert verification statuses from browser storage.">Reset Local Data</button>
+            <button id="export-csv-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#1E293B] cursor-pointer" data-tip="Export CSV|Download all loaded daily records as a CSV file.">Export CSV</button>
+            <button id="export-json-btn" type="button" class="h-8 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#1E293B] cursor-pointer" data-tip="Export JSON|Download full backup including records and alert verification statuses.">Export JSON</button>
+            <button id="reset-local-btn" type="button" class="h-8 px-3 rounded-lg border border-[#F2C6CF] bg-[#FDF2F4] hover:bg-[#F9E3E8] text-xs font-medium text-[#9B2C4A] cursor-pointer" data-tip="Reset Local Data|Clear all uploaded rows and alert verification statuses from browser storage.">Reset Local Data</button>
           </div>
         </div>
 
@@ -566,8 +609,8 @@
         <div class="clinical-card px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
           <div class="flex items-center gap-3">
             <div class="inline-flex rounded-lg border border-[#E5E9F0] overflow-hidden text-xs font-medium">
-              <button type="button" id="map-mode-individual" class="px-3 py-1 bg-[#2F62B0] text-white" data-tip="Individual View|Display all 26 monitored districts at their geographic coordinates.">Individual (26)</button>
-              <button type="button" id="map-mode-cluster" class="px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]" data-tip="Clustered View|Group monitored districts by province/region with highest active severity.">Clustered (Province)</button>
+              <button type="button" id="map-mode-individual" class="px-3 py-1 bg-[#2F62B0] text-white cursor-pointer" data-tip="Individual View|Display all 26 monitored districts at their geographic coordinates.">Individual (26)</button>
+              <button type="button" id="map-mode-cluster" class="px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer" data-tip="Clustered View|Group monitored districts by province/region with highest active severity.">Clustered (Province)</button>
             </div>
             <span class="info-dot" data-tip="Offline Signal Map|Zero-CDN vector map synced live with uploaded data. Hover any marker for instant metrics.">?</span>
           </div>
@@ -601,14 +644,14 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex rounded-lg border border-[#E5E9F0] overflow-hidden text-[11px] font-medium" data-tip="Window Size|Select the visible time span for both synchronized charts.">
-                <button type="button" data-win="30" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]">30D</button>
-                <button type="button" data-win="90" class="trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white">90D</button>
-                <button type="button" data-win="180" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]">6M</button>
-                <button type="button" data-win="365" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]">1Y</button>
-                <button type="button" data-win="730" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]">2Y</button>
-                <button type="button" data-win="all" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]">All</button>
+                <button type="button" data-win="30" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">30D</button>
+                <button type="button" data-win="90" class="trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white cursor-pointer">90D</button>
+                <button type="button" data-win="180" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">6M</button>
+                <button type="button" data-win="365" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">1Y</button>
+                <button type="button" data-win="730" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">2Y</button>
+                <button type="button" data-win="all" class="trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer">All</button>
               </div>
-              <button id="jump-uploaded-btn" type="button" class="hidden h-7 px-2.5 rounded-lg border border-[#DCE7F7] bg-[#EEF4FC] hover:bg-[#E2ECF9] text-[#2F62B0] text-[11px] font-medium" data-tip="Jump to Uploaded Data|Center the 90-day window on your most recently uploaded records.">
+              <button id="jump-uploaded-btn" type="button" class="hidden h-7 px-2.5 rounded-lg border border-[#DCE7F7] bg-[#EEF4FC] hover:bg-[#E2ECF9] text-[#2F62B0] text-[11px] font-medium cursor-pointer" data-tip="Jump to Uploaded Data|Center the 90-day window on your most recently uploaded records.">
                 Jump to Uploaded Data
               </button>
             </div>
@@ -616,9 +659,9 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="trend-step-left" type="button" class="w-7 h-7 rounded-md border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-semibold text-[#1E293B] grid place-items-center" data-tip="Step Earlier|Slide both charts backward in time.">&lt;</button>
+            <button id="trend-step-left" type="button" class="w-7 h-7 rounded-md border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-semibold text-[#1E293B] grid place-items-center cursor-pointer" data-tip="Step Earlier|Slide both charts backward in time.">&lt;</button>
             <input id="trend-pos-slider" type="range" min="0" max="100" value="100" class="flex-1 h-1.5 rounded-lg cursor-pointer">
-            <button id="trend-step-right" type="button" class="w-7 h-7 rounded-md border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-semibold text-[#1E293B] grid place-items-center" data-tip="Step Later|Slide both charts forward in time.">&gt;</button>
+            <button id="trend-step-right" type="button" class="w-7 h-7 rounded-md border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-semibold text-[#1E293B] grid place-items-center cursor-pointer" data-tip="Step Later|Slide both charts forward in time.">&gt;</button>
           </div>
         </div>
 
@@ -681,9 +724,9 @@
               <span class="info-dot" data-tip="Shaded Wave Bands|Highlights the verified Delta (Jul–Oct 2021) and Omicron (Jan–Mar 2022) surge windows.">?</span>
             </div>
             <div class="inline-flex rounded-lg border border-[#E5E9F0] overflow-hidden text-[11px] font-medium">
-              <button type="button" data-hpos="delta" class="hist-jump-btn px-2.5 py-1 bg-white text-[#9B2C4A] hover:bg-[#FDF2F4]">Delta Peak</button>
-              <button type="button" data-hpos="omicron" class="hist-jump-btn px-2.5 py-1 bg-white text-[#2F62B0] hover:bg-[#EEF4FC]">Omicron Peak</button>
-              <button type="button" data-hpos="latest" class="hist-jump-btn px-2.5 py-1 bg-[#2F62B0] text-white">Latest</button>
+              <button type="button" data-hpos="delta" class="hist-jump-btn px-2.5 py-1 bg-white text-[#9B2C4A] hover:bg-[#FDF2F4] cursor-pointer">Delta Peak</button>
+              <button type="button" data-hpos="omicron" class="hist-jump-btn px-2.5 py-1 bg-white text-[#2F62B0] hover:bg-[#EEF4FC] cursor-pointer">Omicron Peak</button>
+              <button type="button" data-hpos="latest" class="hist-jump-btn px-2.5 py-1 bg-[#2F62B0] text-white cursor-pointer">Latest</button>
             </div>
           </div>
           <div class="relative flex-1 min-h-[220px] w-full">
@@ -706,7 +749,7 @@
   <aside id="manual-drawer" aria-hidden="true">
     <div class="h-14 px-4 border-b border-[#E5E9F0] flex items-center justify-between shrink-0">
       <span class="text-[13px] font-semibold text-[#1E293B]">Manual Daily Entry</span>
-      <button id="close-manual-btn" type="button" class="w-7 h-7 rounded-md hover:bg-[#F5F7FA] grid place-items-center text-[#64748B]">
+      <button id="close-manual-btn" type="button" class="w-7 h-7 rounded-md hover:bg-[#F5F7FA] grid place-items-center text-[#64748B] cursor-pointer">
         <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
     </div>
@@ -714,7 +757,7 @@
       <div class="grid grid-cols-2 gap-3">
         <div>
           <label for="m-date" class="block text-[11px] font-medium text-[#64748B] mb-1">Date</label>
-          <input id="m-date" type="date" required value="2026-12-28" class="w-full h-9 rounded-lg border border-[#E5E9F0] px-2.5 text-xs tabular-nums focus:outline-none focus:border-[#2F62B0]">
+          <input id="m-date" type="date" required value="2026-12-29" class="w-full h-9 rounded-lg border border-[#E5E9F0] px-2.5 text-xs tabular-nums focus:outline-none focus:border-[#2F62B0]">
         </div>
         <div>
           <label for="m-district" class="block text-[11px] font-medium text-[#64748B] mb-1">District</label>
@@ -761,8 +804,8 @@
       </div>
 
       <div class="pt-3 border-t border-[#E5E9F0] flex items-center gap-2">
-        <button type="submit" class="flex-1 h-9 rounded-lg bg-[#2F62B0] hover:bg-[#234C8A] text-white text-xs font-medium transition-colors">Save &amp; Score</button>
-        <button type="button" id="reset-manual-btn" class="h-9 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#64748B]">Clear</button>
+        <button type="submit" class="flex-1 h-9 rounded-lg bg-[#2F62B0] hover:bg-[#234C8A] text-white text-xs font-medium transition-colors cursor-pointer">Save &amp; Score</button>
+        <button type="button" id="reset-manual-btn" class="h-9 px-3 rounded-lg border border-[#E5E9F0] bg-white hover:bg-[#F5F7FA] text-xs font-medium text-[#64748B] cursor-pointer">Clear</button>
       </div>
     </form>
   </aside>
@@ -816,7 +859,7 @@
     let computedAlerts = [];
     let alertStatuses = {};
     let selectedDistrict = 'Lahore';
-    let deliveryDelay = 14;
+    let selectedHorizon = 'all'; // 'all' | '7' | '14' | '21'
     let alertFilter = 'All';
     let mapMode = 'individual';
     let expandedAlertId = null;
@@ -879,7 +922,7 @@
     });
 
     // =========================================================================
-    // 3. VERIFIED 2021-2023 HISTORICAL SERIES & 2023-2026 BRIDGE GENERATOR
+    // 3. VERIFIED 2021-2023 HISTORICAL SERIES
     // =========================================================================
     function formatDate(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -927,50 +970,6 @@
         in_hosp: Math.round(r.o2 * scale * 1.15),
         source: 'historical'
       }));
-    }
-
-    function generateBridge2023_2026Rows() {
-      const targetDistricts = ['Lahore', 'Karachi', 'Peshawar', 'Islamabad', 'Rawalpindi', 'Quetta'];
-      const start = new Date('2023-05-01T00:00:00');
-      const end = new Date('2026-08-31T00:00:00');
-      const rows = [];
-      let seed = 42;
-      const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-
-      targetDistricts.forEach((dName, dIdx) => {
-        const dRef = DISTRICTS.find(x => x.name === dName);
-        const phase = dIdx * 9;
-        for (let dt = new Date(start); dt <= end; dt.setDate(dt.getDate() + 3)) {
-          const dayNum = Math.floor((dt - start) / 86400000);
-          const w1 = Math.exp(-Math.pow((dayNum - (250 + phase)) / 32, 2)) * 185;
-          const w2 = Math.exp(-Math.pow((dayNum - (480 + phase)) / 28, 2)) * 130;
-          const w3 = Math.exp(-Math.pow((dayNum - (635 + phase)) / 34, 2)) * 240;
-          const w4 = Math.exp(-Math.pow((dayNum - (1005 + phase)) / 30, 2)) * 210;
-          const base = 16 + dIdx * 3;
-          const cases = Math.max(2, Math.round((base + w1 + w2 + w3 + w4) * (0.88 + rand() * 0.24)));
-          const tests = Math.max(cases * 5, Math.round(cases * (9 + rand() * 5)));
-          const o2Occ = Math.min(dRef.o2_alloc_med, Math.max(4, Math.round(cases * 0.42 + (w3 + w4) * 0.25)));
-          const o2High = Math.round(o2Occ * 0.34);
-          const ventAlloc = Math.round(dRef.o2_alloc_med * 0.18);
-          rows.push({
-            date: formatDate(dt),
-            province: dRef.province,
-            district: dRef.name,
-            tests,
-            cases,
-            new_adm: Math.max(1, Math.round(cases * 0.16)),
-            o2_alloc: dRef.o2_alloc_med,
-            o2_occ: o2Occ,
-            o2_low: Math.max(0, o2Occ - o2High),
-            o2_high: o2High,
-            vent_alloc: ventAlloc,
-            vent_occ: Math.min(ventAlloc, Math.round(o2Occ * 0.14)),
-            in_hosp: Math.round(o2Occ * 1.18),
-            source: 'uploaded'
-          });
-        }
-      });
-      return rows;
     }
 
     // =========================================================================
@@ -1128,7 +1127,7 @@
 
       const body = document.getElementById('signal-queue-body');
       if (!active.length) {
-        body.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-[#64748B] text-center px-6">No active early-warning signals. Upload a CSV or click Bridge 2023–26.</div>`;
+        body.innerHTML = `<div class="h-full flex items-center justify-center text-xs text-[#64748B] text-center px-6">No active early-warning signals. Upload a surveillance CSV or add a manual entry.</div>`;
         return;
       }
 
@@ -1144,8 +1143,8 @@
                 <span class="text-[10.5px] text-[#64748B] tabular-nums shrink-0">${a.date}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0" onclick="event.stopPropagation()">
-                <button type="button" onclick="setAlertStatus('${a.id}','Verified')" class="px-2 py-0.5 rounded bg-[#1A9180] hover:bg-[#147466] text-white text-[10px] font-medium">Verify</button>
-                <button type="button" onclick="setAlertStatus('${a.id}','Dismissed')" class="px-2 py-0.5 rounded border border-[#E5E9F0] bg-white hover:bg-[#FDF2F4] hover:text-[#9B2C4A] text-[#64748B] text-[10px] font-medium">Dismiss</button>
+                <button type="button" onclick="setAlertStatus('${a.id}','Verified')" class="px-2 py-0.5 rounded bg-[#1A9180] hover:bg-[#147466] text-white text-[10px] font-medium cursor-pointer">Verify</button>
+                <button type="button" onclick="setAlertStatus('${a.id}','Dismissed')" class="px-2 py-0.5 rounded border border-[#E5E9F0] bg-white hover:bg-[#FDF2F4] hover:text-[#9B2C4A] text-[#64748B] text-[10px] font-medium cursor-pointer">Dismiss</button>
               </div>
             </div>
             <div class="mt-1 flex items-center gap-3 text-[11px] text-[#64748B] tabular-nums">
@@ -1169,18 +1168,32 @@
       renderSignalQueue();
     };
 
+    // 4. DISMISS -> EXCLUDE DISMISSED FROM SEVERITY BARS & MOVE TO "Normal / Dismissed"
     function renderSeverityRateChart() {
       const counts = { Critical: 0, High: 0, Moderate: 0, Low: 0 };
-      computedAlerts.forEach(a => { if (counts[a.severity] !== undefined) counts[a.severity]++; });
-      const normalDays = Math.max(0, appRows.length - computedAlerts.length);
+      let activeCount = 0;
+      let dismissedCount = 0;
+
+      computedAlerts.forEach(a => {
+        if (a.status === 'Dismissed') {
+          dismissedCount++;
+        } else {
+          if (counts[a.severity] !== undefined) counts[a.severity]++;
+          if (a.status === 'Active') activeCount++;
+        }
+      });
+
+      const baseNormalDays = Math.max(0, appRows.length - computedAlerts.length);
+      const normalOrDismissed = baseNormalDays + dismissedCount;
       const total = Math.max(1, appRows.length);
 
-      const labels = ['Critical', 'High', 'Moderate', 'Low', 'Normal'];
-      const vals = [counts.Critical, counts.High, counts.Moderate, counts.Low, normalDays];
+      const labels = ['Critical', 'High', 'Moderate', 'Low', 'Normal / Dismissed'];
+      const vals = [counts.Critical, counts.High, counts.Moderate, counts.Low, normalOrDismissed];
       const pcts = vals.map(v => Number(((v / total) * 100).toFixed(1)));
       const colors = ['#9B2C4A', '#B7791F', '#2F62B0', '#1A9180', '#CBD5E1'];
 
-      document.getElementById('rate-summary-badge').textContent = `${computedAlerts.length} signals · ${normalDays} normal`;
+      document.getElementById('rate-summary-badge').textContent =
+        `${activeCount} active · ${dismissedCount} dismissed · ${baseNormalDays} normal`;
 
       if (severityRateChart) severityRateChart.destroy();
       severityRateChart = new Chart(document.getElementById('severity-rate-chart'), {
@@ -1193,6 +1206,7 @@
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
+          animation: { duration: 220 },
           plugins: {
             legend: { display: false },
             tooltip: { callbacks: { label: ctx => `${vals[ctx.dataIndex].toLocaleString()} records (${pcts[ctx.dataIndex]}%)` } }
@@ -1241,8 +1255,12 @@
       const baseO2 = Math.max(o2Occ, Math.round(cases7 * 0.16));
       const baseVent = Math.max(ventOcc, Math.round(baseO2 * 0.15));
 
+      const targetDelay = selectedHorizon === 'all' ? 14 : Number(selectedHorizon);
+      const allHorizons = [7, 14, 21];
+      const visibleHorizons = selectedHorizon === 'all' ? allHorizons : [Number(selectedHorizon)];
+
       let targetCylSafe = 0;
-      document.getElementById('forecast-table-body').innerHTML = [7, 14, 21].map((h, idx) => {
+      const rowsHtml = allHorizons.map((h, idx) => {
         const exp = idx === 0 ? 1 : idx === 1 ? 1.65 : 2.15;
         const oLikely = Math.round(baseO2 * Math.pow(factor, exp));
         const oSafe = Math.round(oLikely * (idx === 0 ? 1.24 : idx === 1 ? 1.38 : 1.52) * bufferMult);
@@ -1250,11 +1268,12 @@
         const vSafe = Math.round(vLikely * (idx === 0 ? 1.22 : idx === 1 ? 1.34 : 1.48) * bufferMult);
         const cylLikely = Math.round((((oLikely * 0.65) * 10) + ((oLikely * 0.35) * 30)) * 1440 / 6800);
         const cylSafe = Math.round((((oSafe * 0.65) * 10) + ((oSafe * 0.35) * 30)) * 1440 / 6800);
-        if (h === deliveryDelay) targetCylSafe = cylSafe;
+        if (h === targetDelay) targetCylSafe = cylSafe;
 
+        if (!visibleHorizons.includes(h)) return '';
         return `
-          <tr class="${h === deliveryDelay ? 'bg-[#EEF4FC]/60' : ''}">
-            <td class="px-3.5 py-2.5 font-medium text-[#1E293B]">${h}d ahead</td>
+          <tr class="${h === targetDelay ? 'bg-[#EEF4FC]/60' : ''}">
+            <td class="px-3.5 py-2.5 font-medium text-[#1E293B]">+${h}d ahead</td>
             <td class="px-3 py-2.5 text-right text-[#1E293B]">${oLikely.toLocaleString()}</td>
             <td class="px-3 py-2.5 text-right font-semibold text-[#9B2C4A]">${oSafe.toLocaleString()}</td>
             <td class="px-3 py-2.5 text-right text-[#64748B]">${cylLikely.toLocaleString()}</td>
@@ -1264,8 +1283,9 @@
         `;
       }).join('');
 
+      document.getElementById('forecast-table-body').innerHTML = rowsHtml;
       document.getElementById('kpi-cyl-val').textContent = targetCylSafe.toLocaleString();
-      document.getElementById('kpi-cyl-horizon').textContent = `${deliveryDelay + 7}d cover`;
+      document.getElementById('kpi-cyl-horizon').textContent = `${targetDelay + 7}d cover`;
 
       renderSeverityRateChart();
       renderSignalQueue();
@@ -1280,6 +1300,7 @@
       renderPredictTab();
       renderAlertsTab();
       renderMapTab();
+      showToast(`Signal marked as ${status}`);
     };
 
     // =========================================================================
@@ -1307,8 +1328,8 @@
           <td class="px-4 py-2.5 text-right text-[#1E293B]">${a.occPct}%</td>
           <td class="px-4 py-2.5 text-[#64748B]">${a.status}</td>
           <td class="px-4 py-2.5 text-right whitespace-nowrap">
-            <button type="button" onclick="setAlertStatus('${a.id}','Verified')" class="px-2 py-0.5 rounded bg-[#1A9180] hover:bg-[#147466] text-white text-[10px] font-medium mr-1">Verify</button>
-            <button type="button" onclick="setAlertStatus('${a.id}','Dismissed')" class="px-2 py-0.5 rounded border border-[#E5E9F0] bg-white hover:bg-[#FDF2F4] hover:text-[#9B2C4A] text-[#64748B] text-[10px] font-medium">Dismiss</button>
+            <button type="button" onclick="setAlertStatus('${a.id}','Verified')" class="px-2 py-0.5 rounded bg-[#1A9180] hover:bg-[#147466] text-white text-[10px] font-medium mr-1 cursor-pointer">Verify</button>
+            <button type="button" onclick="setAlertStatus('${a.id}','Dismissed')" class="px-2 py-0.5 rounded border border-[#E5E9F0] bg-white hover:bg-[#FDF2F4] hover:text-[#9B2C4A] text-[#64748B] text-[10px] font-medium cursor-pointer">Dismiss</button>
           </td>
         </tr>
       `).join('');
@@ -1375,7 +1396,6 @@
       }
       svg.innerHTML = outline + markers;
 
-      // Ranked District Severity Sidebar
       const ranked = [...DISTRICTS].map(d => ({
         ...d,
         severity: getDistrictSeverity(d.name),
@@ -1697,6 +1717,17 @@
       recomputeEngine();
       renderAllTabs();
 
+      // Welcome Screen Smooth Transition
+      const welcome = document.getElementById('welcome-screen');
+      document.getElementById('open-portal-btn').addEventListener('click', () => {
+        welcome.classList.add('fade-out');
+        setTimeout(() => welcome.classList.add('hidden-overlay'), 410);
+      });
+      document.getElementById('show-welcome-btn').addEventListener('click', () => {
+        welcome.classList.remove('hidden-overlay');
+        requestAnimationFrame(() => welcome.classList.remove('fade-out'));
+      });
+
       // Sidebar Toggle & Nav
       document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
         document.getElementById('sidebar').classList.toggle('collapsed');
@@ -1706,7 +1737,7 @@
       });
       document.getElementById('goto-alerts-btn').addEventListener('click', () => switchTab('alerts'));
 
-      // Global Toolbar Controls
+      // Global District Control
       document.getElementById('global-district-select').addEventListener('change', e => {
         selectedDistrict = e.target.value;
         trendEndIndex = null;
@@ -1714,13 +1745,14 @@
         renderTrendTab();
       });
 
-      document.querySelectorAll('.delay-btn').forEach(btn => {
+      // Inline Forecast Horizon Filter Pills (All | 7d | 14d | 21d) & +20% Buffer
+      document.querySelectorAll('.horizon-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          deliveryDelay = Number(btn.dataset.delay);
-          document.querySelectorAll('.delay-btn').forEach(b => {
-            b.className = Number(b.dataset.delay) === deliveryDelay
-              ? 'delay-btn px-2 bg-[#2F62B0] text-white'
-              : 'delay-btn px-2 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+          selectedHorizon = btn.dataset.horizon;
+          document.querySelectorAll('.horizon-btn').forEach(b => {
+            b.className = b.dataset.horizon === selectedHorizon
+              ? 'horizon-btn px-2.5 bg-[#2F62B0] text-white cursor-pointer'
+              : 'horizon-btn px-2.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
           });
           renderPredictTab();
         });
@@ -1765,7 +1797,7 @@
         closeDrawer();
       });
 
-      // CSV Upload & Bridge 2023-26
+      // CSV Upload
       const fileInput = document.getElementById('csv-file-input');
       document.getElementById('upload-csv-btn').addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change', e => {
@@ -1781,20 +1813,14 @@
         fileInput.value = '';
       });
 
-      document.getElementById('bridge-data-btn').addEventListener('click', () => {
-        const bridgeRows = generateBridge2023_2026Rows();
-        mergeAndRefresh(bridgeRows, 'Bridge 2023–26 loaded');
-        downloadFile('pakistan_surveillance_bridge_2023_2026.csv', rowsToCsv(bridgeRows), 'text/csv');
-      });
-
       // Alerts & Log Actions
       document.querySelectorAll('.alert-status-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           alertFilter = btn.dataset.status;
           document.querySelectorAll('.alert-status-btn').forEach(b => {
             b.className = b.dataset.status === alertFilter
-              ? 'alert-status-btn px-3 py-1.5 bg-[#2F62B0] text-white'
-              : 'alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+              ? 'alert-status-btn px-3 py-1.5 bg-[#2F62B0] text-white cursor-pointer'
+              : 'alert-status-btn px-3 py-1.5 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
           });
           renderAlertsTab();
         });
@@ -1820,14 +1846,14 @@
       // Map Mode Toggles
       document.getElementById('map-mode-individual').addEventListener('click', () => {
         mapMode = 'individual';
-        document.getElementById('map-mode-individual').className = 'px-3 py-1 bg-[#2F62B0] text-white';
-        document.getElementById('map-mode-cluster').className = 'px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+        document.getElementById('map-mode-individual').className = 'px-3 py-1 bg-[#2F62B0] text-white cursor-pointer';
+        document.getElementById('map-mode-cluster').className = 'px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
         renderMapTab();
       });
       document.getElementById('map-mode-cluster').addEventListener('click', () => {
         mapMode = 'cluster';
-        document.getElementById('map-mode-cluster').className = 'px-3 py-1 bg-[#2F62B0] text-white';
-        document.getElementById('map-mode-individual').className = 'px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+        document.getElementById('map-mode-cluster').className = 'px-3 py-1 bg-[#2F62B0] text-white cursor-pointer';
+        document.getElementById('map-mode-individual').className = 'px-3 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
         renderMapTab();
       });
 
@@ -1837,8 +1863,8 @@
           trendWindowDays = btn.dataset.win === 'all' ? 'all' : Number(btn.dataset.win);
           document.querySelectorAll('.trend-win-btn').forEach(b => {
             b.className = b.dataset.win === String(trendWindowDays)
-              ? 'trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white'
-              : 'trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+              ? 'trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white cursor-pointer'
+              : 'trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
           });
           renderTrendTab();
         });
@@ -1861,8 +1887,8 @@
         trendEndIndex = full.length - 1;
         document.querySelectorAll('.trend-win-btn').forEach(b => {
           b.className = b.dataset.win === '90'
-            ? 'trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white'
-            : 'trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA]';
+            ? 'trend-win-btn px-2.5 py-1 bg-[#2F62B0] text-white cursor-pointer'
+            : 'trend-win-btn px-2.5 py-1 bg-white text-[#64748B] hover:bg-[#F5F7FA] cursor-pointer';
         });
         renderTrendTab();
       });
